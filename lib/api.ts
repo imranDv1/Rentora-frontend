@@ -112,3 +112,48 @@ export function uploadPropertyImage(file: File) {
     body,
   });
 }
+
+export type RentalRequestInput = {
+  propertyId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  moveInDate: string;
+  leaseLength: string;
+  note?: string;
+};
+
+export type RentalRequest = {
+  id: string;
+  propertyId: string;
+  propertyTitle: string;
+  userId?: string | null;
+  name: string;
+  email: string;
+  phone?: string | null;
+  moveInDate: string;
+  leaseLength: string;
+  monthlyRent: number;
+  status: "pending" | "contacted" | "approved" | "closed";
+  note?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+export function createRentalRequest(input: RentalRequestInput) {
+  return request<RentalRequest>("/api/requests", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchAdminRentalRequests() {
+  return request<RentalRequest[]>("/api/admin/requests", { cache: "no-store" });
+}
+
+export function updateRentalRequestStatus(id: string, status: RentalRequest["status"]) {
+  return request<RentalRequest>(`/api/admin/requests/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}

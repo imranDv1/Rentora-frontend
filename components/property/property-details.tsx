@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import {
   Dumbbell,
   Flame,
   Heart,
+  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -43,6 +44,8 @@ import { useRentora } from "@/components/providers/rentora-context";
 import { PropertyLocationMaps } from "@/components/property/property-location-maps";
 import { formatPrice, type Amenity, type Property } from "@/lib/properties";
 import { cn } from "@/lib/utils";
+import { createRentalRequest } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 
 const amenityIcons: Record<Amenity, LucideIcon> = {
   "Wi-Fi": Wifi,
@@ -61,16 +64,29 @@ const amenityIcons: Record<Amenity, LucideIcon> = {
 
 export function PropertyDetails({ property }: { property: Property }) {
   const { toggleSaved, isSaved } = useRentora();
+  const { data: session } = authClient.useSession();
   const [photoIndex, setPhotoIndex] = useState(0);
   const [requestSent, setRequestSent] = useState(false);
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState("");
+  const [submittingRequest, setSubmittingRequest] = useState(false);
   const [contacted, setContacted] = useState(false);
   const [moveIn, setMoveIn] = useState("");
   const [lease, setLease] = useState("12 months");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
 
   const shown = property;
   const saved = isSaved(shown.id);
   const images = shown.images;
   const landlordFirstName = shown.landlord.name.split(" ")[0];
+
+  useEffect(() => {
+    if (!session?.user) return;
+    if (!name && session.user.name) setName(session.user.name);
+    if (!email && session.user.email) setEmail(session.user.email);
+  }, [session, name, email]);
 
   function cyclePhoto(direction: 1 | -1) {
     setPhotoIndex(
@@ -404,29 +420,94 @@ export function PropertyDetails({ property }: { property: Property }) {
                   </span>
                   <h4 className="mt-3  text-2xl text-ink">Request sent</h4>
                   <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
-                    {landlordFirstName} will confirm your move-in date{" "}
-                    {shown.landlord.responseTime.toLowerCase()}. Reference{" "}
-                    <span className="font-semibold text-ink">
-                      #RT-{shown.id.slice(0, 3).toUpperCase()}-{shown.reviews}
-                    </span>
-                    .
+                    Your rental request for <span className="font-semibold text-ink">{shown.title}</span> was saved.
+                    {landlordFirstName ? ` ${landlordFirstName} can follow up ${shown.landlord.responseTime.toLowerCase()}.` : ""}
+                    {requestId && (
+                      <>
+                        {" "}Reference{" "}
+                        <span className="font-semibold text-ink">#{requestId.slice(0, 8).toUpperCase()}</span>.
+                      </>
+                    )}
                   </p>
                   <button
                     type="button"
-                    onClick={() => setRequestSent(false)}
+                    onClick={() => {
+                      setRequestSent(false);
+                      setRequestError("");
+                    }}
                     className="mt-4 text-[11px] font-semibold text-brand underline underline-offset-4"
                   >
-                    Adjust request
+                    Send another request
                   </button>
                 </motion.div>
               ) : (
                 <form
-                  onSubmit={(event) => {
+                  onSubmit={async (event) => {
                     event.preventDefault();
-                    setRequestSent(true);
+                    setRequestError("");
+                    setSubmittingRequest(true);
+                    try {
+                      const created = await createRentalRequest({
+                        propertyId: shown.id,
+                        name: name.trim(),
+                        email: email.trim(),
+                        phone: phone.trim() || undefined,
+                        moveInDate: moveIn,
+                        leaseLength: lease,
+                      });
+                      setRequestId(created.id);
+                      setRequestSent(true);
+                    } catch (error) {
+                      setRequestError(
+                        error instanceof Error ? error.message : "Could not send request.",
+                      );
+                    } finally {
+                      setSubmittingRequest(false);
+                    }
                   }}
                   className="space-y-3.5"
                 >
+                  <label className="block">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                      Full name
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Your name"
+                      className="mt-1.5 h-10 w-full rounded-[10px] border border-input bg-paper px-3 text-[12px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                      Email address
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="you@example.com"
+                      className="mt-1.5 h-10 w-full rounded-[10px] border border-input bg-paper px-3 text-[12px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                      Phone number (optional)
+                    </span>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      placeholder="+1 (555) 000-0000"
+                      className="mt-1.5 h-10 w-full rounded-[10px] border border-input bg-paper px-3 text-[12px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+                    />
+                  </label>
+
                   <label className="block">
                     <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                       Move-in date
@@ -472,22 +553,26 @@ export function PropertyDetails({ property }: { property: Property }) {
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-[12px] font-semibold text-white shadow-[0_14px_28px_-16px_rgba(11,66,52,0.9)] transition-colors hover:bg-brand-deep active:scale-[0.99]"
-                  >
-                    Request to rent
-                    <ArrowRight className="size-3.5" strokeWidth={2} />
-                  </button>
+                  {requestError && (
+                    <p className="rounded-[10px] border border-destructive/20 bg-destructive/5 px-3 py-2 text-[11px] text-destructive" role="alert">
+                      {requestError}
+                    </p>
+                  )}
 
                   <button
-                    type="button"
-                    onClick={() => setContacted(true)}
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-paper text-[12px] font-semibold text-ink transition-colors hover:border-brand/30 hover:bg-brand-soft/60"
+                    type="submit"
+                    disabled={submittingRequest}
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-[12px] font-semibold text-white shadow-[0_14px_28px_-16px_rgba(11,66,52,0.9)] transition-colors hover:bg-brand-deep active:scale-[0.99] disabled:opacity-70"
                   >
-                    <MessageCircle className="size-3.5" strokeWidth={1.8} />
-                    {contacted ? "Message sent" : "Contact landlord"}
+                    {submittingRequest ? (
+                      <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />
+                    ) : (
+                      <ArrowRight className="size-3.5" strokeWidth={2} />
+                    )}
+                    {submittingRequest ? "Sending request" : "Request to rent"}
                   </button>
+
+              
 
                   {contacted && (
                     <p

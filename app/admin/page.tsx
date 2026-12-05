@@ -37,10 +37,13 @@ import {
   createProperty,
   deleteProperty,
   fetchAdminProperties,
+  fetchAdminRentalRequests,
   fetchAdminStatus,
   updateProperty,
+  updateRentalRequestStatus,
   uploadPropertyImage,
   type PropertyInput,
+  type RentalRequest,
 } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -174,6 +177,9 @@ export default function AdminPage() {
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState("");
   const [notice, setNotice] = useState("");
+  const [requests, setRequests] = useState<RentalRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(false);
+  const [requestsError, setRequestsError] = useState("");
 
   const [form, setForm] = useState<PropertyFormState>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -198,6 +204,19 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadRequests = useCallback(async () => {
+    setRequestsLoading(true);
+    setRequestsError("");
+
+    try {
+      setRequests(await fetchAdminRentalRequests());
+    } catch (error) {
+      setRequestsError(messageFromError(error, "Could not load rental requests."));
+    } finally {
+      setRequestsLoading(false);
+    }
+  }, []);
+
   const loadStatus = useCallback(async () => {
     setStatus("checking");
     setStatusError("");
@@ -211,12 +230,12 @@ export default function AdminPage() {
       }
 
       setStatus("ready");
-      await loadProperties();
+      await Promise.all([loadProperties(), loadRequests()]);
     } catch (error) {
       setStatusError(messageFromError(error, "Could not verify admin access."));
       setStatus("error");
     }
-  }, [loadProperties]);
+  }, [loadProperties, loadRequests]);
 
   useEffect(() => {
     if (isPending) return;
@@ -450,10 +469,21 @@ export default function AdminPage() {
     }));
   }
 
+  async function handleRequestStatus(id: string, status: RentalRequest["status"]) {
+    try {
+      const updated = await updateRentalRequestStatus(id, status);
+      setRequests((current) => current.map((item) => (item.id === id ? updated : item)));
+      flash("Request status updated.");
+    } catch (error) {
+      setRequestsError(messageFromError(error, "Could not update request status."));
+    }
+  }
+
   async function handleSignOut() {
     await authClient.signOut();
     await refetch();
     setProperties([]);
+    setRequests([]);
     resetForm();
     setStatus("signed-out");
   }
@@ -1227,6 +1257,88 @@ export default function AdminPage() {
             )}
           </section>
         </div>
+
+        <section className="mt-6 rounded-[24px] border border-border/80 bg-paper p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[1.7rem] leading-tight text-ink">Rental requests</h2>
+              <p className="mt-1 text-[11.5px] text-muted-foreground">
+                Requests submitted from property pages. Update status as you follow up.
+              </p>
+            </div>
+            <span className="rounded-full bg-zinc-100 px-3 py-1 text-[10px] font-semibold text-muted-foreground">
+              {requests.length} total
+            </span>
+          </div>
+
+          {requestsError && (
+            <p role="alert" className="mt-4 rounded-[10px] border border-destructive/20 bg-destructive/5 px-3 py-2 text-[11px] text-destructive">
+              {requestsError}
+            </p>
+          )}
+
+          {requestsLoading && requests.length === 0 ? (
+            <div className="mt-6 space-y-3">
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="h-[96px] animate-pulse rounded-[18px] border border-border/60 bg-muted/40" />
+              ))}
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="mt-6 rounded-[18px] border border-dashed border-border px-5 py-10 text-center">
+              <p className="text-[13px] font-semibold text-ink">No rental requests yet</p>
+              <p className="mt-1 text-[11.5px] text-muted-foreground">When a visitor requests a home, it will appear here.</p>
+            </div>
+          ) : (
+            <div className="mt-6 overflow-x-auto">
+              <table className="min-w-full text-left text-[12px]">
+                <thead>
+                  <tr className="border-b border-border/70 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                    <th className="px-2 py-3">Property</th>
+                    <th className="px-2 py-3">Requester</th>
+                    <th className="px-2 py-3">Move-in</th>
+                    <th className="px-2 py-3">Lease</th>
+                    <th className="px-2 py-3">Rent</th>
+                    <th className="px-2 py-3">Status</th>
+                    <th className="px-2 py-3">Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests.map((item) => (
+                    <tr key={item.id} className="border-b border-border/50 align-top">
+                      <td className="px-2 py-3">
+                        <p className="font-semibold text-ink">{item.propertyTitle}</p>
+                        <p className="mt-0.5 text-[10px] text-muted-foreground">{item.propertyId}</p>
+                      </td>
+                      <td className="px-2 py-3">
+                        <p className="font-medium text-ink">{item.name}</p>
+                        <p className="text-muted-foreground">{item.email}</p>
+                        {item.phone && <p className="text-muted-foreground">{item.phone}</p>}
+                      </td>
+                      <td className="px-2 py-3 text-muted-foreground">{item.moveInDate}</td>
+                      <td className="px-2 py-3 text-muted-foreground">{item.leaseLength}</td>
+                      <td className="px-2 py-3 font-medium text-ink">{formatPrice(item.monthlyRent)}/mo</td>
+                      <td className="px-2 py-3">
+                        <select
+                          value={item.status}
+                          onChange={(e) => void handleRequestStatus(item.id, e.target.value as RentalRequest["status"])}
+                          className="h-9 rounded-[10px] border border-input bg-background px-2 text-[11px] font-medium text-ink outline-none focus:border-brand"
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="contacted">Contacted</option>
+                          <option value="approved">Approved</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      </td>
+                      <td className="px-2 py-3 text-muted-foreground">
+                        {new Date(item.createdAt).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );

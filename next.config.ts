@@ -45,6 +45,14 @@ const nextConfig: NextConfig = {
         destination: `${backendUrl}/api/favorites/:path*`,
       },
       {
+        source: "/api/requests/:path*",
+        destination: `${backendUrl}/api/requests/:path*`,
+      },
+      {
+        source: "/api/requests",
+        destination: `${backendUrl}/api/requests`,
+      },
+      {
         source: "/api/admin/:path*",
         destination: `${backendUrl}/api/admin/:path*`,
       },
