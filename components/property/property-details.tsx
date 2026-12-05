@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
@@ -73,20 +73,16 @@ export function PropertyDetails({ property }: { property: Property }) {
   const [contacted, setContacted] = useState(false);
   const [moveIn, setMoveIn] = useState("");
   const [lease, setLease] = useState("12 months");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [nameOverride, setNameOverride] = useState<string | null>(null);
+  const [emailOverride, setEmailOverride] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
+  const name = nameOverride ?? session?.user?.name ?? "";
+  const email = emailOverride ?? session?.user?.email ?? "";
 
   const shown = property;
   const saved = isSaved(shown.id);
   const images = shown.images;
   const landlordFirstName = shown.landlord.name.split(" ")[0];
-
-  useEffect(() => {
-    if (!session?.user) return;
-    if (!name && session.user.name) setName(session.user.name);
-    if (!email && session.user.email) setEmail(session.user.email);
-  }, [session, name, email]);
 
   function cyclePhoto(direction: 1 | -1) {
     setPhotoIndex(
@@ -475,7 +471,7 @@ export function PropertyDetails({ property }: { property: Property }) {
                       type="text"
                       required
                       value={name}
-                      onChange={(event) => setName(event.target.value)}
+                      onChange={(event) => setNameOverride(event.target.value)}
                       placeholder="Your name"
                       className="mt-1.5 h-10 w-full rounded-[10px] border border-input bg-paper px-3 text-[12px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
                     />
@@ -489,7 +485,7 @@ export function PropertyDetails({ property }: { property: Property }) {
                       type="email"
                       required
                       value={email}
-                      onChange={(event) => setEmail(event.target.value)}
+                      onChange={(event) => setEmailOverride(event.target.value)}
                       placeholder="you@example.com"
                       className="mt-1.5 h-10 w-full rounded-[10px] border border-input bg-paper px-3 text-[12px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
                     />
