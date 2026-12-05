@@ -342,14 +342,6 @@ export function PropertyDetails({ property }: { property: Property }) {
                       {shown.availability.minLease}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                      Security deposit
-                    </p>
-                    <p className="mt-1.5 text-[13px] font-semibold text-ink">
-                      {shown.availability.deposit}
-                    </p>
-                  </div>
                 </div>
                 <p className="mt-4 flex items-center gap-1.5 border-t border-border/70 pt-3.5 text-[11px] text-muted-foreground">
                   <ShieldCheck
@@ -470,18 +462,12 @@ export function PropertyDetails({ property }: { property: Property }) {
                         {formatPrice(shown.price)}
                       </span>
                     </div>
-                    <div className="mt-2 flex items-center justify-between text-muted-foreground">
-                      <span>Security deposit</span>
-                      <span className="font-medium text-ink">
-                        {formatPrice(shown.price)}
-                      </span>
-                    </div>
                     <div className="mt-2.5 flex items-center justify-between border-t border-border/70 pt-2.5">
                       <span className="font-semibold text-ink">
                         Due at move-in
                       </span>
                       <span className="font-bold text-ink">
-                        {formatPrice(shown.price * 2)}
+                        {formatPrice(shown.price)}
                       </span>
                     </div>
                   </div>
@@ -572,14 +558,7 @@ export function PropertyDetails({ property }: { property: Property }) {
               </div>
             </div>
 
-            <div className="mt-3 flex items-start gap-2 rounded-[16px] border border-brand/10 bg-brand-soft/50 px-3.5 py-3 text-[10px] leading-relaxed text-brand/80">
-              <Sparkles
-                className="mt-0.5 size-3.5 shrink-0"
-                strokeWidth={1.8}
-              />
-              Rentora inspects every home in person. If anything here differs
-              from the listing, we will help you cancel without penalty.
-            </div>
+          
           </aside>
         </div>
       </section>

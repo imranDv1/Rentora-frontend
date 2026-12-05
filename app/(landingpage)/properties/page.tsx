@@ -11,7 +11,7 @@ export const metadata = {
 export default function PropertiesPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-[#F5F7FA] pb-14 pt-32 sm:pt-36">
+      <section className="relative overflow-hidden bg-[#fffefa] pb-14 pt-32 sm:pt-36">
         <div
           className="pointer-events-none absolute -right-32 -top-24 size-[32rem] rounded-full bg-brand/10 blur-[110px]"
           aria-hidden="true"

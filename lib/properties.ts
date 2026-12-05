@@ -28,7 +28,6 @@ export interface PropertyAvailability {
   status: "Available now" | "Available soon";
   availableFrom: string;
   minLease: string;
-  deposit: string;
 }
 
 export interface Property {
@@ -116,7 +115,6 @@ export const properties: Property[] = [
       status: "Available now",
       availableFrom: "January 15, 2027",
       minLease: "12 months",
-      deposit: "One month's rent",
     },
   },
   {
@@ -174,7 +172,6 @@ export const properties: Property[] = [
       status: "Available soon",
       availableFrom: "February 1, 2027",
       minLease: "12 months",
-      deposit: "One month's rent",
     },
   },
   {
@@ -231,7 +228,6 @@ export const properties: Property[] = [
       status: "Available now",
       availableFrom: "January 8, 2027",
       minLease: "12 months",
-      deposit: "One month's rent",
     },
   },
   {
@@ -289,7 +285,6 @@ export const properties: Property[] = [
       status: "Available now",
       availableFrom: "January 22, 2027",
       minLease: "12 months",
-      deposit: "One month's rent",
     },
   },
   {
@@ -346,7 +341,6 @@ export const properties: Property[] = [
       status: "Available soon",
       availableFrom: "February 12, 2027",
       minLease: "12 months",
-      deposit: "One month's rent",
     },
   },
   {
@@ -403,7 +397,6 @@ export const properties: Property[] = [
       status: "Available now",
       availableFrom: "January 5, 2027",
       minLease: "12 months",
-      deposit: "One month's rent",
     },
   },
 ];

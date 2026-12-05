@@ -50,7 +50,7 @@ import {
   type PropertyType,
 } from "@/lib/properties";
 import { cn } from "@/lib/utils";
-import { formatCoordinates } from "@/lib/coordinates";
+import { formatCoordinates, parseCoordinates } from "@/lib/coordinates";
 
 type AdminStatus = "checking" | "signed-out" | "forbidden" | "ready" | "error";
 
@@ -71,7 +71,6 @@ type PropertyFormState = {
   availableStatus: "Available now" | "Available soon";
   availableFrom: string;
   minLease: string;
-  deposit: string;
   amenities: Amenity[];
   description: string;
   images: string[];
@@ -114,7 +113,6 @@ const emptyForm: PropertyFormState = {
   availableStatus: "Available now",
   availableFrom: "Available now",
   minLease: "12 months",
-  deposit: "One month's rent",
   amenities: ["Wi-Fi", "Parking", "Kitchen", "Air conditioning", "Security"],
   description: "",
   images: [],
@@ -126,6 +124,15 @@ const emptyForm: PropertyFormState = {
 };
 
 function formFromProperty(property: Property): PropertyFormState {
+  const lat = property.location.lat;
+  const lng = property.location.lng;
+  const hasCoordinates =
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    !(lat === 0 && lng === 0);
+
   return {
     title: property.title,
     type: property.type,
@@ -143,7 +150,6 @@ function formFromProperty(property: Property): PropertyFormState {
     availableStatus: property.availability.status,
     availableFrom: property.availability.availableFrom,
     minLease: property.availability.minLease,
-    deposit: property.availability.deposit,
     amenities: property.amenities,
     description: property.description.join("\n\n"),
     images: property.images,
@@ -151,7 +157,7 @@ function formFromProperty(property: Property): PropertyFormState {
     landlordEmail: property.landlord.email,
     landlordPhone: property.landlord.phone,
     landlordResponseTime: property.landlord.responseTime,
-    coordinates: formatCoordinates(property.location.lat ?? 30.2672, property.location.lng ?? -97.7431),
+    coordinates: hasCoordinates ? formatCoordinates(lat, lng) : "",
   };
 }
 
@@ -250,6 +256,17 @@ export default function AdminPage() {
 
   function buildPayload(): PropertyInput {
     const existing = properties.find((item) => item.id === editingId);
+    const coordinates =
+      parseCoordinates(form.coordinates) ||
+      parseCoordinates(form.address) ||
+      (existing &&
+      typeof existing.location.lat === "number" &&
+      typeof existing.location.lng === "number" &&
+      Number.isFinite(existing.location.lat) &&
+      Number.isFinite(existing.location.lng) &&
+      !(existing.location.lat === 0 && existing.location.lng === 0)
+        ? { lat: existing.location.lat, lng: existing.location.lng }
+        : null);
 
     return {
       title: form.title.trim(),
@@ -266,8 +283,8 @@ export default function AdminPage() {
           [form.neighborhood.trim(), form.city.trim()]
             .filter(Boolean)
             .join(", "),
-        lat: existing?.location.lat ?? 30.2672,
-        lng: existing?.location.lng ?? -97.7431,
+        lat: coordinates?.lat ?? 0,
+        lng: coordinates?.lng ?? 0,
       },
       price: Number(form.price),
       beds: Number(form.beds),
@@ -295,7 +312,6 @@ export default function AdminPage() {
         status: form.availableStatus,
         availableFrom: form.availableFrom.trim() || "Available now",
         minLease: form.minLease.trim() || "12 months",
-        deposit: form.deposit.trim() || "One month's rent",
       },
     };
   }
@@ -315,6 +331,26 @@ export default function AdminPage() {
     ) {
       setFormError("Title, location, price, beds, baths, and area are required.");
       return;
+    }
+
+    const coordinatesValue = form.coordinates.trim();
+    const addressValue = form.address.trim();
+    if (coordinatesValue && !parseCoordinates(coordinatesValue)) {
+      setFormError(
+        "Map coordinates could not be read. Use a format like 2°02'47.4\"N 45°19'10.0\"E or 2.0465, 45.3194.",
+      );
+      return;
+    }
+    if (!coordinatesValue && addressValue && !parseCoordinates(addressValue)) {
+      const looksLikeCoordinates =
+        /[°º'"″′NSEW]/i.test(addressValue) ||
+        /^-?\d+(?:\.\d+)?\s*[,;\s/]+\s*-?\d+(?:\.\d+)?$/.test(addressValue);
+      if (looksLikeCoordinates) {
+        setFormError(
+          "The address looks like coordinates, but it could not be read. Use a format like 2°02'47.4\"N 45°19'10.0\"E or 2.0465, 45.3194.",
+        );
+        return;
+      }
     }
 
     setSaving(true);
@@ -728,6 +764,21 @@ export default function AdminPage() {
                 />
               </Field>
 
+              <Field label="Map coordinates">
+                <input
+                  value={form.coordinates}
+                  onChange={(event) =>
+                    updateForm("coordinates", event.target.value)
+                  }
+                  placeholder={'e.g. 2°02\'47.4"N 45°19\'10.0"E'}
+                  className={inputClass}
+                />
+                <p className="mt-1.5 text-[10px] text-muted-foreground">
+                  Paste coordinates in DMS or decimal format. This is used to place the
+                  listing on the map.
+                </p>
+              </Field>
+
               <div className="grid grid-cols-3 gap-3">
                 <Field label="Beds">
                   <input
@@ -907,28 +958,16 @@ export default function AdminPage() {
                 </Field>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Minimum lease">
-                  <input
-                    value={form.minLease}
-                    onChange={(event) =>
-                      updateForm("minLease", event.target.value)
-                    }
-                    placeholder="12 months"
-                    className={inputClass}
-                  />
-                </Field>
-                <Field label="Security deposit">
-                  <input
-                    value={form.deposit}
-                    onChange={(event) =>
-                      updateForm("deposit", event.target.value)
-                    }
-                    placeholder="One month's rent"
-                    className={inputClass}
-                  />
-                </Field>
-              </div>
+              <Field label="Minimum lease">
+                <input
+                  value={form.minLease}
+                  onChange={(event) =>
+                    updateForm("minLease", event.target.value)
+                  }
+                  placeholder="12 months"
+                  className={inputClass}
+                />
+              </Field>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Landlord name">

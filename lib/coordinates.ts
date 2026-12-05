@@ -15,7 +15,7 @@ function decimalFromParts(deg: number, min: number, sec: number) {
 
 // One DMS chunk such as: 2°03'02.5"N  or  45 19 19.2 E
 const DMS_REGEX =
-  /(-?\d+(?:\.\d+)?)\s*[°ºd]?\s*(?:(\d+(?:\.\d+)?)\s*['′m]?\s*)?(?:(\d+(?:\.\d+)?)\s*(?:"|″|s)?\s*)?([NSEW])/gi;
+  /(-?\d+(?:\.\d+)?)\s*[°ºd]?\s*(?:(\d+(?:\.\d+)?)\s*['’′m]?\s*)?(?:(\d+(?:\.\d+)?)\s*(?:"|”|“|″|''|s)?\s*)?([NSEW])/gi;
 
 /**
  * Parse a coordinate string into decimal degrees. Accepts:
