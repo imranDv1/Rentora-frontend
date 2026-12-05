@@ -17,3 +17,6 @@ export const authClient = createAuthClient({
   ...(explicitBaseUrl ? { baseURL: explicitBaseUrl } : {}),
   plugins: [emailOTPClient(), adminClient()],
 });
+
+
+
