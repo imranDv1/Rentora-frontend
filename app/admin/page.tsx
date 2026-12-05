@@ -50,6 +50,7 @@ import {
   type PropertyType,
 } from "@/lib/properties";
 import { cn } from "@/lib/utils";
+import { formatCoordinates } from "@/lib/coordinates";
 
 type AdminStatus = "checking" | "signed-out" | "forbidden" | "ready" | "error";
 
