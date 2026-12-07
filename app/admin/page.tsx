@@ -706,7 +706,7 @@ export default function AdminPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              <Field label="Listing title">
+              <Field label="Listing title" required>
                 <input
                   value={form.title}
                   onChange={(event) => updateForm("title", event.target.value)}
@@ -717,7 +717,7 @@ export default function AdminPage() {
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Type">
+                <Field label="Type" required>
                   <select
                     value={form.type}
                     onChange={(event) =>
@@ -730,7 +730,7 @@ export default function AdminPage() {
                     <option value="Apartment">Apartment</option>
                   </select>
                 </Field>
-                <Field label="Monthly price (USD)">
+                <Field label="Monthly price (USD)" required>
                   <input
                     type="number"
                     min="1"
@@ -744,7 +744,7 @@ export default function AdminPage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Neighborhood">
+                <Field label="Neighborhood" required>
                   <input
                     value={form.neighborhood}
                     onChange={(event) =>
@@ -755,7 +755,7 @@ export default function AdminPage() {
                     className={inputClass}
                   />
                 </Field>
-                <Field label="City">
+                <Field label="City" required>
                   <input
                     value={form.city}
                     onChange={(event) => updateForm("city", event.target.value)}
@@ -810,7 +810,7 @@ export default function AdminPage() {
               </Field>
 
               <div className="grid grid-cols-3 gap-3">
-                <Field label="Beds">
+                <Field label="Beds" required>
                   <input
                     type="number"
                     min="1"
@@ -821,7 +821,7 @@ export default function AdminPage() {
                     className={inputClass}
                   />
                 </Field>
-                <Field label="Baths">
+                <Field label="Baths" required>
                   <input
                     type="number"
                     min="1"
@@ -832,7 +832,7 @@ export default function AdminPage() {
                     className={inputClass}
                   />
                 </Field>
-                <Field label="Area (m²)">
+                <Field label="Area (m²)" required>
                   <input
                     type="number"
                     min="1"
@@ -1396,14 +1396,23 @@ function StatCard({
 
 function Field({
   label,
+  required,
   children,
 }: {
   label: string;
+  required?: boolean;
   children: ReactNode;
 }) {
   return (
     <label className="block">
-      <span className={labelClass}>{label}</span>
+      <span className={labelClass}>
+        {label}
+        {required ? (
+          <span className="ml-0.5 text-destructive" aria-hidden="true">
+            *
+          </span>
+        ) : null}
+      </span>
       <div className="mt-1.5">{children}</div>
     </label>
   );

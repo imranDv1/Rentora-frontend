@@ -72,7 +72,7 @@ export function PropertyDetails({ property }: { property: Property }) {
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [contacted, setContacted] = useState(false);
   const [moveIn, setMoveIn] = useState("");
-  const [lease, setLease] = useState("12 months");
+  const [lease, setLease] = useState(property.availability.minLease);
   const [nameOverride, setNameOverride] = useState<string | null>(null);
   const [emailOverride, setEmailOverride] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
@@ -83,6 +83,25 @@ export function PropertyDetails({ property }: { property: Property }) {
   const saved = isSaved(shown.id);
   const images = shown.images;
   const landlordFirstName = shown.landlord.name.split(" ")[0];
+
+  // Lease options must respect the property's minimum lease. Never offer a
+  // shorter term than the landlord allows.
+  const minLeaseMonths = (() => {
+    const match = shown.availability.minLease.match(/(\d+)/);
+    return match ? Number(match[1]) : 12;
+  })();
+  const leaseOptions = [
+    "6 months",
+    "12 months",
+    "24 months",
+    "36 months",
+  ].filter((option) => {
+    const months = Number(option.match(/(\d+)/)?.[1] ?? 0);
+    return months >= minLeaseMonths;
+  });
+  if (!leaseOptions.includes(shown.availability.minLease)) {
+    leaseOptions.unshift(shown.availability.minLease);
+  }
 
   function cyclePhoto(direction: 1 | -1) {
     setPhotoIndex(
@@ -526,9 +545,11 @@ export function PropertyDetails({ property }: { property: Property }) {
                       onChange={(event) => setLease(event.target.value)}
                       className="mt-1.5 h-10 w-full cursor-pointer rounded-[10px] border border-input bg-paper px-3 text-[12px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
                     >
-                      <option>6 months</option>
-                      <option>12 months</option>
-                      <option>24 months</option>
+                      {leaseOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
                     </select>
                   </label>
 

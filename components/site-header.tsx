@@ -20,7 +20,7 @@ import { cn, initialsFor } from "@/lib/utils";
 
 const navigation = [
   { label: "Home", href: "#home" },
-  { label: "Explore Houses", href: "#featured" },
+  { label: "Explore Houses", href: "/properties" },
   { label: "About Us", href: "#why-rentora" },
   { label: "Contact", href: "#contact" },
 ];

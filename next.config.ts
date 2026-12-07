@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const backendUrl = (
   process.env.BACKEND_URL ??
   process.env.NEXT_PUBLIC_BACKEND_URL ??
-  "https://rentora-api.uffmink.workers.dev"
+  (process.env.NODE_ENV === "production"
+    ? "https://rentora-api.uffmink.workers.dev"
+    : "http://localhost:8787")
 ).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
