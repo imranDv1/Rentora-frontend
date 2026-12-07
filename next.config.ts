@@ -37,8 +37,16 @@ const nextConfig: NextConfig = {
         destination: `${backendUrl}/api/session`,
       },
       {
+        source: "/api/properties",
+        destination: `${backendUrl}/api/properties`,
+      },
+      {
         source: "/api/properties/:path*",
         destination: `${backendUrl}/api/properties/:path*`,
+      },
+      {
+        source: "/api/favorites",
+        destination: `${backendUrl}/api/favorites`,
       },
       {
         source: "/api/favorites/:path*",
