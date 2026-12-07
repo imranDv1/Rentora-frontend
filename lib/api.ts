@@ -1,5 +1,7 @@
 import type { Property } from "@/lib/properties";
 
+const backendUrl = "https://rentora-api.uffmink.workers.dev";
+
 export class ApiError extends Error {
   status: number;
 
@@ -14,7 +16,8 @@ type ErrorBody = { error?: string; message?: string } | null;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = init?.body instanceof FormData;
-  const response = await fetch(path, {
+  const url = `${backendUrl}${path}`;
+  const response = await fetch(url, {
     credentials: "include",
     ...init,
     headers: {
