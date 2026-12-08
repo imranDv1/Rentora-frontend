@@ -1,0 +1,25 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db } from "../../../../lib/db";
+import { property } from "../../../../lib/db/app-schema";
+import { toProperty } from "../../../../lib/property-payload";
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const [row] = await db
+    .select()
+    .from(property)
+    .where(eq(property.id, id))
+    .limit(1);
+
+  if (!row) {
+    return NextResponse.json({ error: "Property not found" }, { status: 404 });
+  }
+
+  const res = NextResponse.json(toProperty(row));
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}
