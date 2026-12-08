@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest, connection } from "next/server";
 import { eq, desc } from "drizzle-orm";
 import { db } from "../../../lib/db";
 import { favorite, property } from "../../../lib/db/app-schema";
@@ -7,7 +7,9 @@ import { getRequestSession } from "../../../lib/session";
 import { toProperty } from "../../../lib/property-payload";
 
 
+
 export async function GET(request: NextRequest) {
+  await connection();
     const session = await getRequestSession(request.headers);
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

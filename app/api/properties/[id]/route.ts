@@ -1,13 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "../../../../lib/db";
 import { property } from "../../../../lib/db/app-schema";
 import { toProperty } from "../../../../lib/property-payload";
 
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  await connection();
   const { id } = await params;
   const [row] = await db
     .select()

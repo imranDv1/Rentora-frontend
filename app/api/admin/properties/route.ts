@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest, connection } from "next/server";
 import { desc } from "drizzle-orm";
 import { db } from "../../../../lib/db";
 import { property } from "../../../../lib/db/app-schema";
@@ -6,7 +6,9 @@ import { requireAdmin } from "../../../../lib/session";
 import { buildPropertyRecord, PropertyInputError, toProperty } from "../../../../lib/property-payload";
 
 
+
 export async function GET(request: NextRequest) {
+  await connection();
     const result = await requireAdmin(request.headers);
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });
