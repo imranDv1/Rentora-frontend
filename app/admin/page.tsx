@@ -20,6 +20,7 @@ import {
   Eye,
   House,
   ImagePlus,
+  Inbox,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -37,13 +38,12 @@ import {
   createProperty,
   deleteProperty,
   fetchAdminProperties,
-  fetchAdminRentalRequests,
+  fetchAdminRequestSummary,
   fetchAdminStatus,
   updateProperty,
-  updateRentalRequestStatus,
   uploadPropertyImage,
+  type AdminRequestSummary,
   type PropertyInput,
-  type RentalRequest,
 } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -54,6 +54,7 @@ import {
 } from "@/lib/properties";
 import { cn } from "@/lib/utils";
 import { formatCoordinates, parseCoordinates } from "@/lib/coordinates";
+import { PendingSubmissions } from "@/components/admin/pending-submissions";
 
 type AdminStatus = "checking" | "signed-out" | "forbidden" | "ready" | "error";
 
@@ -177,7 +178,7 @@ export default function AdminPage() {
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState("");
   const [notice, setNotice] = useState("");
-  const [requests, setRequests] = useState<RentalRequest[]>([]);
+  const [requestSummary, setRequestSummary] = useState<AdminRequestSummary[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [requestsError, setRequestsError] = useState("");
 
@@ -209,9 +210,9 @@ export default function AdminPage() {
     setRequestsError("");
 
     try {
-      setRequests(await fetchAdminRentalRequests());
+      setRequestSummary(await fetchAdminRequestSummary());
     } catch (error) {
-      setRequestsError(messageFromError(error, "Could not load rental requests."));
+      setRequestsError(messageFromError(error, "Could not load rental request counts."));
     } finally {
       setRequestsLoading(false);
     }
@@ -332,6 +333,7 @@ export default function AdminPage() {
         availableFrom: form.availableFrom.trim() || "Available now",
         minLease: form.minLease.trim() || "12 months",
       },
+      status: existing?.status ?? "published",
     };
   }
 
@@ -469,21 +471,11 @@ export default function AdminPage() {
     }));
   }
 
-  async function handleRequestStatus(id: string, status: RentalRequest["status"]) {
-    try {
-      const updated = await updateRentalRequestStatus(id, status);
-      setRequests((current) => current.map((item) => (item.id === id ? updated : item)));
-      flash("Request status updated.");
-    } catch (error) {
-      setRequestsError(messageFromError(error, "Could not update request status."));
-    }
-  }
-
   async function handleSignOut() {
     await authClient.signOut();
     await refetch();
     setProperties([]);
-    setRequests([]);
+    setRequestSummary([]);
     resetForm();
     setStatus("signed-out");
   }
@@ -495,7 +487,13 @@ export default function AdminPage() {
       available: properties.filter(
         (property) => property.availability.status === "Available now",
       ).length,
+      requests: requestSummary.reduce((sum, item) => sum + item.total, 0),
     }),
+    [properties, requestSummary],
+  );
+
+  const liveListings = useMemo(
+    () => properties.filter((property) => property.status === "published"),
     [properties],
   );
 
@@ -665,7 +663,7 @@ export default function AdminPage() {
           )}
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={<Building2 className="size-4" strokeWidth={1.8} />}
             label="Total listings"
@@ -681,7 +679,14 @@ export default function AdminPage() {
             label="Available now"
             value={String(stats.available)}
           />
+          <StatCard
+            icon={<Inbox className="size-4" strokeWidth={1.8} />}
+            label="Rental requests"
+            value={String(stats.requests)}
+          />
         </div>
+
+        <PendingSubmissions onChanged={() => void loadProperties()} />
 
         <div className="mt-8 grid gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
           <section className="rounded-[24px] border border-border/80 bg-paper p-5 sm:p-6">
@@ -1114,11 +1119,11 @@ export default function AdminPage() {
                   House listings
                 </h2>
                 <p className="mt-1 text-[11.5px] text-muted-foreground">
-                  Every listing is stored in the database and visible on the site.
+                  Live homes on the site. Landlord submissions appear here after you accept them.
                 </p>
               </div>
               <span className="rounded-full bg-zinc-100 px-3 py-1 text-[10px] font-semibold text-muted-foreground">
-                {properties.length} total
+                {liveListings.length} live
               </span>
             </div>
 
@@ -1140,18 +1145,18 @@ export default function AdminPage() {
                   />
                 ))}
               </div>
-            ) : properties.length === 0 ? (
+            ) : liveListings.length === 0 ? (
               <div className="mt-6 rounded-[18px] border border-dashed border-border px-5 py-12 text-center">
                 <p className="text-[13px] font-semibold text-ink">
-                  No listings yet
+                  No live listings yet
                 </p>
                 <p className="mt-1 text-[11.5px] text-muted-foreground">
-                  Add your first home using the form.
+                  Accept a landlord submission or add a home using the form.
                 </p>
               </div>
             ) : (
               <div className="mt-6 space-y-3">
-                {properties.map((property) => (
+                {liveListings.map((property) => (
                   <article
                     key={property.id}
                     className={cn(
@@ -1259,15 +1264,15 @@ export default function AdminPage() {
         </div>
 
         <section className="mt-6 rounded-[24px] border border-border/80 bg-paper p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-[1.7rem] leading-tight text-ink">Rental requests</h2>
+              <h2 className="text-[1.7rem] leading-tight text-ink">Rental request counts</h2>
               <p className="mt-1 text-[11.5px] text-muted-foreground">
-                Requests submitted from property pages. Update status as you follow up.
+                Counts only. The landlord who owns each home sees the requester details and handles the request.
               </p>
             </div>
             <span className="rounded-full bg-zinc-100 px-3 py-1 text-[10px] font-semibold text-muted-foreground">
-              {requests.length} total
+              {requestSummary.reduce((sum, item) => sum + item.total, 0)} total requests
             </span>
           </div>
 
@@ -1277,65 +1282,62 @@ export default function AdminPage() {
             </p>
           )}
 
-          {requestsLoading && requests.length === 0 ? (
+          {requestsLoading && requestSummary.length === 0 ? (
             <div className="mt-6 space-y-3">
               {[0, 1, 2].map((item) => (
-                <div key={item} className="h-[96px] animate-pulse rounded-[18px] border border-border/60 bg-muted/40" />
+                <div key={item} className="h-[72px] animate-pulse rounded-[18px] border border-border/60 bg-muted/40" />
               ))}
             </div>
-          ) : requests.length === 0 ? (
+          ) : requestSummary.length === 0 ? (
             <div className="mt-6 rounded-[18px] border border-dashed border-border px-5 py-10 text-center">
-              <p className="text-[13px] font-semibold text-ink">No rental requests yet</p>
-              <p className="mt-1 text-[11.5px] text-muted-foreground">When a visitor requests a home, it will appear here.</p>
+              <p className="text-[13px] font-semibold text-ink">No listings yet</p>
+              <p className="mt-1 text-[11.5px] text-muted-foreground">
+                Request counts appear here once homes are live.
+              </p>
             </div>
           ) : (
-            <div className="mt-6 overflow-x-auto">
-              <table className="min-w-full text-left text-[12px]">
-                <thead>
-                  <tr className="border-b border-border/70 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <th className="px-2 py-3">Property</th>
-                    <th className="px-2 py-3">Requester</th>
-                    <th className="px-2 py-3">Move-in</th>
-                    <th className="px-2 py-3">Lease</th>
-                    <th className="px-2 py-3">Rent</th>
-                    <th className="px-2 py-3">Status</th>
-                    <th className="px-2 py-3">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {requests.map((item) => (
-                    <tr key={item.id} className="border-b border-border/50 align-top">
-                      <td className="px-2 py-3">
-                        <p className="font-semibold text-ink">{item.propertyTitle}</p>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">{item.propertyId}</p>
-                      </td>
-                      <td className="px-2 py-3">
-                        <p className="font-medium text-ink">{item.name}</p>
-                        <p className="text-muted-foreground">{item.email}</p>
-                        {item.phone && <p className="text-muted-foreground">{item.phone}</p>}
-                      </td>
-                      <td className="px-2 py-3 text-muted-foreground">{item.moveInDate}</td>
-                      <td className="px-2 py-3 text-muted-foreground">{item.leaseLength}</td>
-                      <td className="px-2 py-3 font-medium text-ink">{formatPrice(item.monthlyRent)}/mo</td>
-                      <td className="px-2 py-3">
-                        <select
-                          value={item.status}
-                          onChange={(e) => void handleRequestStatus(item.id, e.target.value as RentalRequest["status"])}
-                          className="h-9 rounded-[10px] border border-input bg-background px-2 text-[11px] font-medium text-ink outline-none focus:border-brand"
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="contacted">Contacted</option>
-                          <option value="approved">Approved</option>
-                          <option value="closed">Closed</option>
-                        </select>
-                      </td>
-                      <td className="px-2 py-3 text-muted-foreground">
-                        {new Date(item.createdAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {requestSummary.map((item) => (
+                <article
+                  key={item.propertyId}
+                  className="rounded-[18px] border border-border/70 bg-background/60 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/properties/${item.propertyId}`}
+                        className="truncate text-[13.5px] font-semibold text-ink underline-offset-4 hover:text-brand hover:underline"
+                      >
+                        {item.propertyTitle}
+                      </Link>
+                      <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                        {item.propertyStatus === "published" ? "Live" : "In review"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand">
+                      {item.total}
+                    </span>
+                  </div>
+
+                  <p className="mt-4 text-[12px] font-medium text-ink">
+                    This house has {item.total} {item.total === 1 ? "request" : "requests"}.
+                  </p>
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/70 pt-3 text-center">
+                    <div>
+                      <p className="text-[15px] font-semibold text-ink">{item.pending}</p>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Pending</p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-semibold text-ink">{item.contacted}</p>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Contacted</p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-semibold text-ink">{item.approved}</p>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Approved</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </section>

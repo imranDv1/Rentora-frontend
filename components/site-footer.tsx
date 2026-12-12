@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
+import { BecomeLandlordLink } from "@/components/auth/become-landlord-link";
 
 export function SiteFooter() {
   return (
@@ -72,6 +73,7 @@ export function SiteFooter() {
         <div className="mt-14 flex flex-col gap-4 border-t border-white/10 py-6 text-[10px] text-white/35 sm:flex-row sm:items-center sm:justify-between">
           <p>© Rentora Homes, Inc. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <BecomeLandlordLink />
             <Link
               href="/#contact"
               className="inline-flex items-center gap-1 transition-colors hover:text-white/70"

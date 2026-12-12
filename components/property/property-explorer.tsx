@@ -67,7 +67,7 @@ export function PropertyExplorer() {
         className="rounded-[22px] border border-border/80 bg-paper p-2 shadow-[0_20px_50px_-40px_rgba(18,33,26,0.45)]"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto]">
-          <label className="flex cursor-text items-center gap-3 rounded-[16px] px-4 py-3 transition-colors hover:bg-[#F5F7FA]/60 xl:border-r xl:border-border/70">
+          <label className="flex cursor-text items-center gap-3 rounded-[16px] px-4 py-3 transition-colors hover:bg-[#fffef8]/60 xl:border-r xl:border-border/70">
             <Search
               className="size-[17px] shrink-0 text-brand"
               strokeWidth={1.8}
@@ -85,7 +85,7 @@ export function PropertyExplorer() {
             </span>
           </label>
 
-          <label className="flex cursor-pointer items-center rounded-[16px] px-4 py-3 transition-colors hover:bg-[#F5F7FA]/60 xl:border-r xl:border-border/70">
+          <label className="flex cursor-pointer items-center rounded-[16px] px-4 py-3 transition-colors hover:bg-[#fffef8]/60 xl:border-r xl:border-border/70">
             <span className="min-w-0 flex-1">
               <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                 Property type
@@ -105,7 +105,7 @@ export function PropertyExplorer() {
             </span>
           </label>
 
-          <label className="flex cursor-pointer items-center rounded-[16px] px-4 py-3 transition-colors hover:bg-[#F5F7FA]/60 xl:border-r xl:border-border/70">
+          <label className="flex cursor-pointer items-center rounded-[16px] px-4 py-3 transition-colors hover:bg-[#fffef8]/60 xl:border-r xl:border-border/70">
             <span className="min-w-0 flex-1">
               <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                 Monthly budget
@@ -141,7 +141,7 @@ export function PropertyExplorer() {
 
       <div className="mt-8 flex flex-col gap-4 border-b border-border/80 pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div
-          className="no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto rounded-full bg-[#F5F7FA] p-1.5"
+          className="no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto rounded-full bg-[#fffef8] p-1.5"
           role="group"
           aria-label="Filter by property type"
         >
@@ -233,7 +233,7 @@ export function PropertyExplorer() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center rounded-[28px] border border-dashed border-border bg-paper px-6 py-20 text-center">
-            <span className="inline-flex size-14 items-center justify-center rounded-full bg-[#F5F7FA] text-brand">
+            <span className="inline-flex size-14 items-center justify-center rounded-full bg-[#fffef8] text-brand">
               <Search className="size-6" strokeWidth={1.6} />
             </span>
             <h3 className="mt-5  text-3xl text-ink">

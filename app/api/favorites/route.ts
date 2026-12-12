@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest, connection } from "next/server";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { db } from "../../../lib/db";
 import { favorite, property } from "../../../lib/db/app-schema";
 import { getRequestSession } from "../../../lib/session";
@@ -18,7 +18,12 @@ export async function GET(request: NextRequest) {
     .select({ property })
     .from(favorite)
     .innerJoin(property, eq(favorite.propertyId, property.id))
-    .where(eq(favorite.userId, session.user.id))
+    .where(
+      and(
+        eq(favorite.userId, session.user.id),
+        eq(property.status, "published"),
+      ),
+    )
     .orderBy(desc(favorite.createdAt));
 
   const res = NextResponse.json({

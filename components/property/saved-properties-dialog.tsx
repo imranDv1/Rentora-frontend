@@ -9,8 +9,14 @@ import { formatPrice } from "@/lib/properties";
 import { cn } from "@/lib/utils";
 
 export function SavedPropertiesDialog() {
-  const { savedOpen, setSavedOpen, savedIds, savedCount, toggleSaved, properties } =
-    useRentora();
+  const {
+    savedOpen,
+    setSavedOpen,
+    savedIds,
+    savedCount,
+    toggleSaved,
+    properties,
+  } = useRentora();
 
   const saved = properties.filter((property) => savedIds.includes(property.id));
 
@@ -45,7 +51,7 @@ export function SavedPropertiesDialog() {
             </div>
             <Dialog.Close
               aria-label="Close saved homes"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-paper text-ink/65 transition hover:bg-[#F5F7FA] hover:text-ink"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-paper text-ink/65 transition hover:bg-[#fffef8] hover:text-ink"
             >
               <X className="size-4" strokeWidth={1.8} />
             </Dialog.Close>
@@ -93,7 +99,7 @@ export function SavedPropertiesDialog() {
                       type="button"
                       onClick={() => toggleSaved(property.id)}
                       aria-label={`Remove ${property.title} from saved homes`}
-                      className="absolute right-2.5 top-2.5 z-20 inline-flex size-7 items-center justify-center rounded-full bg-[#F5F7FA] text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                      className="absolute right-2.5 top-2.5 z-20 inline-flex size-7 items-center justify-center rounded-full bg-[#fffef8] text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                     >
                       <X className="size-3" strokeWidth={2} />
                     </button>
@@ -108,7 +114,7 @@ export function SavedPropertiesDialog() {
               </ul>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-border bg-paper/60 px-6 py-16 text-center">
-                <span className="inline-flex size-14 items-center justify-center rounded-full bg-[#F5F7FA] text-brand">
+                <span className="inline-flex size-14 items-center justify-center rounded-full bg-[#fffef8] text-brand">
                   <Heart className="size-6" strokeWidth={1.6} />
                 </span>
                 <h3 className="mt-4  text-[1.7rem] text-ink">
@@ -125,7 +131,7 @@ export function SavedPropertiesDialog() {
             )}
           </div>
 
-          <div className="border-t border-border/80 bg-[#F5F7FA]/40 px-5 py-4">
+          <div className="border-t border-border/80 bg-[#fffef8]/40 px-5 py-4">
             <Link
               href="/properties"
               onClick={() => setSavedOpen(false)}

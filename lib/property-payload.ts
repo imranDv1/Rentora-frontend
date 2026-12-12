@@ -40,6 +40,13 @@ const defaultAmenities: Amenity[] = [
   "Kitchen",
   "Air conditioning",
   "Security",
+  "Pool",
+  "Gym",
+  "Garden",
+  "Laundry",
+  "Balcony",
+  "Fireplace",
+  "Pet friendly",
 ];
 
 export class PropertyInputError extends Error {}
@@ -101,10 +108,11 @@ function parseType(value: unknown, fallback: PropertyType): PropertyType {
 
 function parseAmenities(value: unknown, fallback: Amenity[]): Amenity[] {
   if (!Array.isArray(value)) return fallback;
-  const selected = value.filter((item): item is Amenity =>
+  // An explicit list is respected even when empty so a landlord can list an
+  // unfurnished or otherwise bare home without amenities being forced back in.
+  return value.filter((item): item is Amenity =>
     amenityValues.includes(item as Amenity),
   );
-  return selected.length > 0 ? selected : fallback;
 }
 
 function parseLocation(
@@ -131,6 +139,7 @@ function parseLocation(
 function parseLandlord(value: unknown, fallback?: Landlord): Landlord {
   const landlord = asRecord(value);
   return {
+    userId: text(landlord.userId) ?? fallback?.userId,
     name: text(landlord.name) ?? fallback?.name ?? "Rentora Admin",
     avatar:
       text(landlord.avatar) ?? fallback?.avatar ?? "/avatars/landlord-1.jpg",
@@ -192,6 +201,7 @@ export function buildPropertyRecord(
     text(body.tagline) ??
     existing?.tagline ??
     `A new home in ${location.city}`;
+
   const year = new Date().getFullYear();
 
   return {
@@ -219,17 +229,19 @@ export function buildPropertyRecord(
       : existing?.description && existing.description.length > 0
         ? existing.description
         : [
-            `${title} is a newly added rental home in ${location.neighborhood}, ${location.city}.`,
-            "Contact the Rentora team to arrange a viewing.",
-          ],
+          `${title} is a newly added rental home in ${location.neighborhood}, ${location.city}.`,
+          "Contact the Rentora team to arrange a viewing.",
+        ],
     amenities: parseAmenities(
       body.amenities,
-      existing?.amenities && existing.amenities.length > 0
-        ? existing.amenities
-        : defaultAmenities,
+      existing ? existing.amenities ?? [] : defaultAmenities,
     ),
     landlord: parseLandlord(body.landlord, existing?.landlord),
     availability: parseAvailability(body.availability, existing?.availability),
+    status:
+      body.status === "pending" || body.status === "published"
+        ? body.status
+        : (existing?.status ?? "published"),
   };
 }
 
@@ -254,5 +266,6 @@ export function toProperty(row: PropertyRow) {
     amenities: row.amenities,
     landlord: row.landlord,
     availability: row.availability,
+    status: row.status, // Pass through status
   };
 }

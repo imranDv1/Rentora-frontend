@@ -87,7 +87,7 @@ export function FeaturedHouses() {
 
         <div className="mt-12 flex flex-col gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div
-            className="no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto rounded-full bg-[#F5F7FA]p-1.5"
+            className="no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto rounded-full bg-[#fffef8]p-1.5"
             role="group"
             aria-label="Filter by property type"
           >
@@ -185,7 +185,7 @@ export function FeaturedHouses() {
             animate={{ opacity: 1, y: 0 }}
             className="mt-8 flex flex-col items-center justify-center rounded-[28px] border border-dashed border-border bg-paper px-6 py-20 text-center"
           >
-            <span className="inline-flex size-14 items-center justify-center rounded-full bg-[#F5F7FA] text-brand">
+            <span className="inline-flex size-14 items-center justify-center rounded-full bg-[#fffef8] text-brand">
               <SearchX className="size-6" strokeWidth={1.6} />
             </span>
             <h3 className="mt-5  text-3xl text-ink">

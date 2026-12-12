@@ -139,7 +139,7 @@ export function Hero() {
         >
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.45fr_1fr_1.05fr_1.05fr_auto]">
             {/* Location */}
-            <label className="group flex cursor-text items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#F5F7FA]/70 xl:border-r xl:border-border/70">
+            <label className="group flex cursor-text items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#fffef8]/70 xl:border-r xl:border-border/70">
               <MapPin
                 className="size-[17px] shrink-0 text-brand"
                 strokeWidth={1.7}
@@ -162,7 +162,7 @@ export function Hero() {
             </label>
 
             {/* Property type */}
-            <label className="group relative flex cursor-pointer items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#F5F7FA]/70 xl:border-r xl:border-border/70">
+            <label className="group relative flex cursor-pointer items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#fffef8]/70 xl:border-r xl:border-border/70">
               <House
                 className="size-[17px] shrink-0 text-brand"
                 strokeWidth={1.7}
@@ -194,7 +194,7 @@ export function Hero() {
             </label>
 
             {/* Move-in date */}
-            <label className="group flex cursor-pointer items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#F5F7FA]/70 xl:border-r xl:border-border/70">
+            <label className="group flex cursor-pointer items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#fffef8]/70 xl:border-r xl:border-border/70">
               <CalendarDays
                 className="size-[17px] shrink-0 text-brand"
                 strokeWidth={1.7}
@@ -216,7 +216,7 @@ export function Hero() {
             </label>
 
             {/* Monthly budget */}
-            <label className="group relative flex cursor-pointer items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#F5F7FA]/70 xl:border-r xl:border-border/70">
+            <label className="group relative flex cursor-pointer items-center gap-3 rounded-[17px] px-4 py-3.5 transition-colors hover:bg-[#fffef8]/70 xl:border-r xl:border-border/70">
               <Wallet
                 className="size-[17px] shrink-0 text-brand"
                 strokeWidth={1.7}

@@ -1,11 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
   ArrowUpRight,
+  Bell,
+  Building2,
   Heart,
   LayoutDashboard,
   LogIn,
@@ -13,6 +16,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { BrandLogo } from "@/components/brand-logo";
 import { useRentora } from "@/components/providers/rentora-context";
 import { authClient } from "@/lib/auth-client";
@@ -35,6 +39,9 @@ export function SiteHeader() {
   const user = session?.user;
   const isAdmin =
     (user as { role?: string | null } | undefined)?.role === "admin";
+  const isLandlord =
+    (user as { role?: string | null } | undefined)?.role === "landlord" ||
+    isAdmin;
   const firstName = user?.name?.split(" ")[0] ?? "Account";
   const userInitials = initialsFor(user?.name, user?.email);
 
@@ -155,6 +162,22 @@ export function SiteHeader() {
 
             {user ? (
               <>
+                <NotificationBell />
+                {isLandlord && (
+                  <Link
+                    href="/landlord"
+                    aria-label="Open landlord dashboard"
+                    className={cn(
+                      "hidden h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors sm:inline-flex",
+                      transparent
+                        ? "text-white/85 hover:bg-white/10 hover:text-white"
+                        : "text-ink/70 hover:bg-ink/5 hover:text-ink",
+                    )}
+                  >
+                    <Building2 className="size-3.5" strokeWidth={1.8} />
+                    My homes
+                  </Link>
+                )}
                 {isAdmin && (
                   <Link
                     href="/admin"
@@ -181,14 +204,24 @@ export function SiteHeader() {
                       : "text-ink/75 hover:bg-ink/5 hover:text-ink",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "flex size-7 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand",
-                      transparent && "bg-white/15 text-white",
-                    )}
-                  >
-                    {userInitials}
-                  </span>
+                  {user.image ? (
+                    <Image
+                      src={user.image}
+                      alt={user.name || "Your profile photo"}
+                      width={28}
+                      height={28}
+                      className="size-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span
+                      className={cn(
+                        "flex size-7 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand",
+                        transparent && "bg-white/15 text-white",
+                      )}
+                    >
+                      {userInitials}
+                    </span>
+                  )}
                   <span className="max-w-[7.5rem] truncate">{firstName}</span>
                 </Link>
               </>
@@ -260,7 +293,7 @@ export function SiteHeader() {
               </Link>
               <Dialog.Close
                 aria-label="Close menu"
-                className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-paper text-ink transition hover:bg-[#F5F7FA]"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-paper text-ink transition hover:bg-[#fffef8]"
               >
                 <X className="size-5" strokeWidth={1.7} />
               </Dialog.Close>
@@ -316,6 +349,24 @@ export function SiteHeader() {
                 </button>
                 {user ? (
                   <>
+                    <Link
+                      href="/notifications"
+                      onClick={() => setMenuOpen(false)}
+                      className="col-span-2 flex h-12 items-center justify-center gap-2.5 rounded-full border border-border bg-paper px-4 text-sm font-semibold text-ink"
+                    >
+                      <Bell className="size-4" strokeWidth={1.8} />
+                      Notifications
+                    </Link>
+                    {isLandlord && (
+                      <Link
+                        href="/landlord"
+                        onClick={() => setMenuOpen(false)}
+                        className="col-span-2 flex h-12 items-center justify-center gap-2.5 rounded-full border border-border bg-paper px-4 text-sm font-semibold text-ink"
+                      >
+                        <Building2 className="size-4" strokeWidth={1.8} />
+                        Landlord dashboard
+                      </Link>
+                    )}
                     {isAdmin && (
                       <Link
                         href="/admin"

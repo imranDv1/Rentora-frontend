@@ -12,7 +12,7 @@ export function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="relative overflow-hidden bg-[#F5F7FA] py-24 sm:py-28 lg:py-32"
+      className="relative overflow-hidden bg-[#fffef8] py-24 sm:py-28 lg:py-32"
     >
       <div className="shell relative">
         <Reveal className="mx-auto max-w-2xl text-center">

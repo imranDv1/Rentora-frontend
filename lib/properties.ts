@@ -15,6 +15,7 @@ export type Amenity =
   | "Pet friendly";
 
 export interface Landlord {
+  userId?: string;
   name: string;
   avatar: string;
   since: string;
@@ -29,6 +30,8 @@ export interface PropertyAvailability {
   availableFrom: string;
   minLease: string;
 }
+
+export type PropertyStatus = "pending" | "published";
 
 export interface Property {
   id: string;
@@ -57,6 +60,7 @@ export interface Property {
   amenities: Amenity[];
   landlord: Landlord;
   availability: PropertyAvailability;
+  status: PropertyStatus;
 }
 
 export const properties: Property[] = [
@@ -116,6 +120,7 @@ export const properties: Property[] = [
       availableFrom: "January 15, 2027",
       minLease: "12 months",
     },
+    status: "published",
   },
   {
     id: "sable-ridge-villa",
@@ -173,6 +178,7 @@ export const properties: Property[] = [
       availableFrom: "February 1, 2027",
       minLease: "12 months",
     },
+    status: "published",
   },
   {
     id: "lumen-loft",
@@ -229,6 +235,7 @@ export const properties: Property[] = [
       availableFrom: "January 8, 2027",
       minLease: "12 months",
     },
+    status: "published",
   },
   {
     id: "casa-verdant",
@@ -286,6 +293,7 @@ export const properties: Property[] = [
       availableFrom: "January 22, 2027",
       minLease: "12 months",
     },
+    status: "published",
   },
   {
     id: "willow-court",
@@ -342,6 +350,7 @@ export const properties: Property[] = [
       availableFrom: "February 12, 2027",
       minLease: "12 months",
     },
+    status: "published",
   },
   {
     id: "marea-apartment",
@@ -398,6 +407,7 @@ export const properties: Property[] = [
       availableFrom: "January 5, 2027",
       minLease: "12 months",
     },
+    status: "published",
   },
 ];
 

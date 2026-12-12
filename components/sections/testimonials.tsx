@@ -152,7 +152,7 @@ export function Testimonials() {
                   </div>
                 </div>
 
-                <span className="rounded-full bg-[#F5F7FA] px-2.5 py-1 text-[9.5px] font-medium text-muted-foreground">
+                <span className="rounded-full bg-[#fffef8] px-2.5 py-1 text-[9.5px] font-medium text-muted-foreground">
                   Rented {testimonial.home}
                 </span>
               </div>

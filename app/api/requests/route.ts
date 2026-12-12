@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../../lib/db";
 import { rentalRequest, property } from "../../../lib/db/app-schema";
+import { notifyLandlordNewRequest } from "../../../lib/notify";
 import { getRequestSession } from "../../../lib/session";
 
 
@@ -33,9 +34,14 @@ export async function POST(request: NextRequest) {
   }
 
     const [listing] = await db
-    .select({ id: property.id, title: property.title, price: property.price })
+    .select({
+      id: property.id,
+      title: property.title,
+      price: property.price,
+      landlord: property.landlord,
+    })
     .from(property)
-    .where(eq(property.id, propertyId))
+    .where(and(eq(property.id, propertyId), eq(property.status, "published")))
     .limit(1);
 
   if (!listing) {
@@ -61,6 +67,13 @@ export async function POST(request: NextRequest) {
       note: note || null,
     })
     .returning();
+
+  await notifyLandlordNewRequest({
+    property: { id: listing.id, title: listing.title, landlord: listing.landlord },
+    requesterName: name,
+    requesterEmail: email,
+    moveInDate,
+  });
 
   return NextResponse.json(
     {

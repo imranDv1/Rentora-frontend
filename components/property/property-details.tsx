@@ -75,9 +75,13 @@ export function PropertyDetails({ property }: { property: Property }) {
   const [lease, setLease] = useState(property.availability.minLease);
   const [nameOverride, setNameOverride] = useState<string | null>(null);
   const [emailOverride, setEmailOverride] = useState<string | null>(null);
-  const [phone, setPhone] = useState("");
+  const [phoneOverride, setPhoneOverride] = useState<string | null>(null);
   const name = nameOverride ?? session?.user?.name ?? "";
   const email = emailOverride ?? session?.user?.email ?? "";
+  const phone =
+    phoneOverride ??
+    (session?.user as { phone?: string | null } | undefined)?.phone ??
+    "";
 
   const shown = property;
   const saved = isSaved(shown.id);
@@ -188,7 +192,7 @@ export function PropertyDetails({ property }: { property: Property }) {
 
       <section className="shell py-6 sm:py-8">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px]">
-          <div className="group relative aspect-[4/3] overflow-hidden rounded-[24px] bg-[#F5F7FA]sm:aspect-[16/10]">
+          <div className="group relative aspect-[4/3] overflow-hidden rounded-[24px] bg-[#fffef8]sm:aspect-[16/10]">
             <AnimatePresence initial={false} mode="wait">
               <motion.div
                 key={`${shown.id}-${photoIndex}`}
@@ -325,26 +329,35 @@ export function PropertyDetails({ property }: { property: Property }) {
                 <h2 className=" text-[1.8rem] leading-tight text-ink">
                   What this home offers
                 </h2>
-                <span className="hidden text-[11px] text-muted-foreground sm:block">
-                  {shown.amenities.length} amenities
-                </span>
+                {shown.amenities.length > 0 && (
+                  <span className="hidden text-[11px] text-muted-foreground sm:block">
+                    {shown.amenities.length}{" "}
+                    {shown.amenities.length === 1 ? "amenity" : "amenities"}
+                  </span>
+                )}
               </div>
-              <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-3">
-                {shown.amenities.map((amenity) => {
-                  const Icon = amenityIcons[amenity];
-                  return (
-                    <div
-                      key={amenity}
-                      className="flex items-center gap-2.5 border-b border-border/60 py-3 text-[12.5px] font-medium text-ink/80"
-                    >
-                      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-                        <Icon className="size-3.5" strokeWidth={1.8} />
-                      </span>
-                      {amenity}
-                    </div>
-                  );
-                })}
-              </div>
+              {shown.amenities.length > 0 ? (
+                <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-3">
+                  {shown.amenities.map((amenity) => {
+                    const Icon = amenityIcons[amenity];
+                    return (
+                      <div
+                        key={amenity}
+                        className="flex items-center gap-2.5 border-b border-border/60 py-3 text-[12.5px] font-medium text-ink/80"
+                      >
+                        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                          <Icon className="size-3.5" strokeWidth={1.8} />
+                        </span>
+                        {amenity}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-3 text-[13.5px] leading-[1.85] text-muted-foreground">
+                  No amenities listed — this home may be unfurnished or empty.
+                </p>
+              )}
             </section>
 
             <section>
@@ -435,12 +448,22 @@ export function PropertyDetails({ property }: { property: Property }) {
                   </span>
                   <h4 className="mt-3  text-2xl text-ink">Request sent</h4>
                   <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
-                    Your rental request for <span className="font-semibold text-ink">{shown.title}</span> was saved.
-                    {landlordFirstName ? ` ${landlordFirstName} can follow up ${shown.landlord.responseTime.toLowerCase()}.` : ""}
+                    Your rental request for{" "}
+                    <span className="font-semibold text-ink">
+                      {shown.title}
+                    </span>{" "}
+                    was saved.
+                    {landlordFirstName
+                      ? ` ${landlordFirstName} can follow up ${shown.landlord.responseTime.toLowerCase()}.`
+                      : ""}
                     {requestId && (
                       <>
-                        {" "}Reference{" "}
-                        <span className="font-semibold text-ink">#{requestId.slice(0, 8).toUpperCase()}</span>.
+                        {" "}
+                        Reference{" "}
+                        <span className="font-semibold text-ink">
+                          #{requestId.slice(0, 8).toUpperCase()}
+                        </span>
+                        .
                       </>
                     )}
                   </p>
@@ -474,7 +497,9 @@ export function PropertyDetails({ property }: { property: Property }) {
                       setRequestSent(true);
                     } catch (error) {
                       setRequestError(
-                        error instanceof Error ? error.message : "Could not send request.",
+                        error instanceof Error
+                          ? error.message
+                          : "Could not send request.",
                       );
                     } finally {
                       setSubmittingRequest(false);
@@ -517,7 +542,7 @@ export function PropertyDetails({ property }: { property: Property }) {
                     <input
                       type="tel"
                       value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
+                      onChange={(event) => setPhoneOverride(event.target.value)}
                       placeholder="+1 (555) 000-0000"
                       className="mt-1.5 h-10 w-full rounded-[10px] border border-input bg-paper px-3 text-[12px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
                     />
@@ -571,7 +596,10 @@ export function PropertyDetails({ property }: { property: Property }) {
                   </div>
 
                   {requestError && (
-                    <p className="rounded-[10px] border border-destructive/20 bg-destructive/5 px-3 py-2 text-[11px] text-destructive" role="alert">
+                    <p
+                      className="rounded-[10px] border border-destructive/20 bg-destructive/5 px-3 py-2 text-[11px] text-destructive"
+                      role="alert"
+                    >
                       {requestError}
                     </p>
                   )}
@@ -582,14 +610,15 @@ export function PropertyDetails({ property }: { property: Property }) {
                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-[12px] font-semibold text-white shadow-[0_14px_28px_-16px_rgba(11,66,52,0.9)] transition-colors hover:bg-brand-deep active:scale-[0.99] disabled:opacity-70"
                   >
                     {submittingRequest ? (
-                      <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />
+                      <Loader2
+                        className="size-3.5 animate-spin"
+                        strokeWidth={2}
+                      />
                     ) : (
                       <ArrowRight className="size-3.5" strokeWidth={2} />
                     )}
                     {submittingRequest ? "Sending request" : "Request to rent"}
                   </button>
-
-              
 
                   {contacted && (
                     <p
@@ -614,9 +643,9 @@ export function PropertyDetails({ property }: { property: Property }) {
 
               <div className="my-5 h-px bg-border/80" />
 
-              {/* <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3">
                 <Image
-                  src={shown.landlord.avatar}
+                  src={shown.landlord.avatar || "/avatars/landlord-1.jpg"}
                   alt={shown.landlord.name}
                   width={44}
                   height={44}
@@ -633,10 +662,20 @@ export function PropertyDetails({ property }: { property: Property }) {
                     )}
                   </p>
                   <p className="text-[10.5px] text-muted-foreground">
-                    Verified host · since {shown.landlord.since}
+                    {shown.landlord.verified ? "Verified host" : "Landlord"} ·
+                    since {shown.landlord.since}
                   </p>
                 </div>
-              </div> */}
+                {shown.landlord.userId && (
+                  <Link
+                    href={`/landlords/${encodeURIComponent(shown.landlord.userId)}`}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-border bg-paper px-2.5 text-[10px] font-semibold text-brand transition hover:border-brand/30"
+                  >
+                    Profile
+                    <ArrowRight className="size-3" strokeWidth={2} />
+                  </Link>
+                )}
+              </div>
 
               <div className="mt-3 space-y-1.5 border-t border-border/70 pt-3 text-[10.5px] text-muted-foreground">
                 <p className="flex items-center gap-1.5">
@@ -659,8 +698,6 @@ export function PropertyDetails({ property }: { property: Property }) {
                 </a>
               </div>
             </div>
-
-          
           </aside>
         </div>
       </section>
@@ -679,7 +716,7 @@ function Spec({
 }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#F5F7FA]text-brand">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fffef8]text-brand">
         <Icon className="size-4" strokeWidth={1.7} />
       </span>
       <div>

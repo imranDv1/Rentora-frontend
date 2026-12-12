@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   addFavorite,
+  becomeLandlord,
   fetchFavorites,
   fetchProperties,
   removeFavorite,
@@ -44,8 +45,13 @@ function writeGuestFavorites(ids: string[]) {
 }
 
 export function RentoraProvider({ children }: { children: ReactNode }) {
-  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const {
+    data: session,
+    isPending: sessionPending,
+    refetch: refetchSession,
+  } = authClient.useSession();
   const userId = session?.user?.id;
+  const userRole = (session?.user as { role?: string | null } | undefined)?.role;
 
   const [properties, setProperties] = useState<Property[]>(seedProperties);
   const [propertiesLoading, setPropertiesLoading] = useState(true);
@@ -71,6 +77,30 @@ export function RentoraProvider({ children }: { children: ReactNode }) {
       await refreshProperties();
     })();
   }, [refreshProperties]);
+
+  // A landlord role chosen at Google signup is applied once the session lands.
+  useEffect(() => {
+    if (sessionPending || !userId || userRole !== "user") return;
+
+    let pendingRole: string | null = null;
+    try {
+      pendingRole = window.localStorage.getItem("rentora_pending_role");
+    } catch {
+      return;
+    }
+
+    if (pendingRole !== "landlord") return;
+
+    try {
+      window.localStorage.removeItem("rentora_pending_role");
+    } catch {
+      // Ignore storage failures.
+    }
+
+    void becomeLandlord()
+      .then(() => refetchSession())
+      .catch(() => undefined);
+  }, [sessionPending, userId, userRole, refetchSession]);
 
   useEffect(() => {
     if (sessionPending) return;

@@ -6,10 +6,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   CheckCircle2,
+  KeyRound,
   Loader2,
   Mail,
 } from "lucide-react";
+import { becomeLandlord } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +38,9 @@ function messageFromError(error: unknown, fallback: string) {
 }
 
 function hrefWithNext(path: string, next: string) {
-  return next === "/account" ? path : `${path}?next=${encodeURIComponent(next)}`;
+  return next === "/account"
+    ? path
+    : `${path}?next=${encodeURIComponent(next)}`;
 }
 
 export function AuthForm({ mode }: { mode: Mode }) {
@@ -60,6 +65,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [accountType, setAccountType] = useState<"renter" | "landlord">(
+    "renter",
+  );
 
   const busy = pending !== null;
 
@@ -106,7 +114,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setPending(null);
 
     if (sendError) {
-      setError(messageFromError(sendError, "Could not send the code. Try again."));
+      setError(
+        messageFromError(sendError, "Could not send the code. Try again."),
+      );
       return;
     }
 
@@ -136,17 +146,37 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setPending(null);
 
     if (verifyError) {
-      setError(messageFromError(verifyError, "That code didn't work. Try again."));
+      setError(
+        messageFromError(verifyError, "That code didn't work. Try again."),
+      );
       return;
     }
 
     setStep("done");
+
+    // New landlord accounts get the rental role right after sign-in.
+    if (mode === "signup" && accountType === "landlord") {
+      await becomeLandlord().catch(() => undefined);
+    }
+
     await refetchSession();
   }
 
   async function signInWithGoogle() {
     setError(null);
     setPending("google");
+
+    // Google redirects away, so remember the chosen role and apply it on the
+    // account page once the session is back.
+    try {
+      if (mode === "signup" && accountType === "landlord") {
+        window.localStorage.setItem("rentora_pending_role", "landlord");
+      } else {
+        window.localStorage.removeItem("rentora_pending_role");
+      }
+    } catch {
+      // Ignore storage failures; the account page can still upgrade later.
+    }
 
     const { error: googleError } = await authClient.signIn.social({
       provider: "google",
@@ -212,7 +242,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             type="button"
             onClick={signInWithGoogle}
             disabled={busy}
-            className="mt-7 flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-paper text-[12px] font-semibold text-ink transition-colors hover:bg-[#F5F7FA]/70 disabled:opacity-60"
+            className="mt-7 flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-paper text-[12px] font-semibold text-ink transition-colors hover:bg-[#fffef8]/70 disabled:opacity-60"
           >
             {pending === "google" ? (
               <Loader2 className="size-4 animate-spin" strokeWidth={2} />
@@ -307,6 +337,66 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </form>
           ) : (
             <form onSubmit={sendOtp} className="space-y-3.5">
+              {mode === "signup" && (
+                <fieldset>
+                  <legend className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                    I&apos;m joining to
+                  </legend>
+                  <div
+                    className="mt-1.5 grid grid-cols-2 gap-2"
+                    role="radiogroup"
+                    aria-label="Account type"
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={accountType === "renter"}
+                      onClick={() => setAccountType("renter")}
+                      className={cn(
+                        "rounded-[12px] border px-3 py-3 text-left transition",
+                        accountType === "renter"
+                          ? "border-brand bg-brand-soft/60 ring-1 ring-brand/25"
+                          : "border-input bg-paper hover:border-brand/40",
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink">
+                        <KeyRound
+                          className="size-3.5 text-brand"
+                          strokeWidth={1.9}
+                        />
+                        Rent a home
+                      </span>
+                      <span className="mt-1 block text-[10.5px] leading-relaxed text-muted-foreground">
+                        Save homes and request viewings.
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={accountType === "landlord"}
+                      onClick={() => setAccountType("landlord")}
+                      className={cn(
+                        "rounded-[12px] border px-3 py-3 text-left transition",
+                        accountType === "landlord"
+                          ? "border-brand bg-brand-soft/60 ring-1 ring-brand/25"
+                          : "border-input bg-paper hover:border-brand/40",
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink">
+                        <Building2
+                          className="size-3.5 text-brand"
+                          strokeWidth={1.9}
+                        />
+                        List a home
+                      </span>
+                      <span className="mt-1 block text-[10.5px] leading-relaxed text-muted-foreground">
+                        Submit your house for review.
+                      </span>
+                    </button>
+                  </div>
+                </fieldset>
+              )}
+
               {mode === "signup" && (
                 <label className="block">
                   <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground">

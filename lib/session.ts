@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { adminEmails, auth } from "./auth";
+import { adminEmails, landlordEmails, auth } from "./auth";
 import { db } from "./db";
 import * as schema from "./db/schema";
 
@@ -53,4 +53,33 @@ export async function requireAdmin(headers: Headers): Promise<AdminResult> {
     .where(eq(schema.user.id, session.user.id));
 
   return { ok: true, session };
+}
+
+export async function requireLandlord(headers: Headers): Promise<AdminResult> {
+  const session = await getRequestSession(headers);
+
+  if (!session?.user) {
+    return { ok: false, status: 401, error: "Unauthorized" };
+  }
+
+  const role = (session.user as { role?: string | null }).role;
+
+  // Admins may also use the landlord dashboard.
+  if (role === "landlord" || role === "admin") {
+    return { ok: true, session };
+  }
+
+  const email = session.user.email.toLowerCase();
+
+  // Emails listed in LANDLORD_EMAILS are promoted on first landlord access.
+  if (landlordEmails().includes(email)) {
+    await db
+      .update(schema.user)
+      .set({ role: "landlord" })
+      .where(eq(schema.user.id, session.user.id));
+
+    return { ok: true, session };
+  }
+
+  return { ok: false, status: 403, error: "Forbidden" };
 }

@@ -1,5 +1,5 @@
 import { NextResponse, connection } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../../../lib/db";
 import { property } from "../../../../lib/db/app-schema";
 import { toProperty } from "../../../../lib/property-payload";
@@ -14,7 +14,7 @@ export async function GET(
   const [row] = await db
     .select()
     .from(property)
-    .where(eq(property.id, id))
+    .where(and(eq(property.id, id), eq(property.status, "published")))
     .limit(1);
 
   if (!row) {

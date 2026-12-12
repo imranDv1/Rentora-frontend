@@ -123,18 +123,25 @@ export type RentalRequestInput = {
   note?: string;
 };
 
+export type RentalRequestStatus =
+  | "pending"
+  | "contacted"
+  | "approved"
+  | "closed";
+
 export type RentalRequest = {
   id: string;
   propertyId: string;
   propertyTitle: string;
   userId?: string | null;
+  requesterImage?: string | null;
   name: string;
   email: string;
   phone?: string | null;
   moveInDate: string;
   leaseLength: string;
   monthlyRent: number;
-  status: "pending" | "contacted" | "approved" | "closed";
+  status: RentalRequestStatus;
   note?: string | null;
   createdAt: string;
   updatedAt?: string;
@@ -147,13 +154,204 @@ export function createRentalRequest(input: RentalRequestInput) {
   });
 }
 
-export function fetchAdminRentalRequests() {
-  return request<RentalRequest[]>("/api/admin/requests", { cache: "no-store" });
+export type AdminRequestSummary = {
+  propertyId: string;
+  propertyTitle: string;
+  propertyStatus: "pending" | "published";
+  total: number;
+  pending: number;
+  contacted: number;
+  approved: number;
+  closed: number;
+};
+
+export function fetchAdminRequestSummary() {
+  return request<AdminRequestSummary[]>("/api/admin/requests", {
+    cache: "no-store",
+  });
 }
 
-export function updateRentalRequestStatus(id: string, status: RentalRequest["status"]) {
-  return request<RentalRequest>(`/api/admin/requests/${encodeURIComponent(id)}`, {
+export function fetchLandlordRequests() {
+  return request<RentalRequest[]>("/api/landlord/requests", {
+    cache: "no-store",
+  });
+}
+
+export function updateLandlordRequestStatus(
+  id: string,
+  status: RentalRequestStatus,
+) {
+  return request<RentalRequest>(
+    `/api/landlord/requests/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+  );
+}
+
+// Landlord (rental) account
+
+export function becomeLandlord() {
+  return request<{ role: string }>("/api/profile/role", {
+    method: "POST",
+    body: JSON.stringify({ confirm: true }),
+  });
+}
+
+export function fetchLandlordProperties() {
+  return request<Property[]>("/api/landlord/properties", { cache: "no-store" });
+}
+
+export function submitLandlordProperty(input: PropertyInput) {
+  return request<Property>("/api/landlord/properties", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateLandlordProperty(id: string, input: Partial<PropertyInput>) {
+  return request<Property>(`/api/landlord/properties/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteLandlordProperty(id: string) {
+  return request<{ deleted: boolean; id: string }>(
+    `/api/landlord/properties/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function uploadLandlordImage(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return request<{ url: string; key: string }>("/api/landlord/upload", {
+    method: "POST",
+    body,
+  });
+}
+
+// Profiles
+
+export type Profile = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+  role?: string | null;
+  bio?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  createdAt: string;
+};
+
+export type ProfileStats = {
+  published: number;
+  pending: number;
+  requests: number;
+};
+
+export type ProfileResponse = {
+  profile: Profile;
+  stats: ProfileStats;
+};
+
+export type ProfileInput = {
+  name?: string;
+  bio?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  image?: string | null;
+};
+
+export function fetchProfile() {
+  return request<ProfileResponse>("/api/profile", { cache: "no-store" });
+}
+
+export function updateProfile(input: ProfileInput) {
+  return request<ProfileResponse>("/api/profile", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function uploadProfileImage(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return request<{ url: string; key: string }>("/api/profile/upload", {
+    method: "POST",
+    body,
+  });
+}
+
+export type PublicLandlord = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+  bio?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  role?: string | null;
+  createdAt: string;
+  verified: boolean;
+};
+
+export type PublicLandlordResponse = {
+  landlord: PublicLandlord;
+  stats: { published: number };
+  properties: Property[];
+};
+
+export function fetchPublicLandlord(idOrEmail: string) {
+  return request<PublicLandlordResponse>(
+    `/api/landlords/${encodeURIComponent(idOrEmail)}`,
+    { cache: "no-store" },
+  );
+}
+
+// In-app notifications
+
+export type RentoraNotification = {
+  id: string;
+  email: string;
+  type:
+    | "property_approved"
+    | "property_removed"
+    | "property_submitted"
+    | "request_received"
+    | "request_status";
+  title: string;
+  message: string;
+  propertyId?: string | null;
+  propertyTitle: string;
+  readAt?: string | null;
+  createdAt: string;
+};
+
+export type NotificationsResponse = {
+  notifications: RentoraNotification[];
+  unreadCount: number;
+};
+
+export function fetchNotifications() {
+  return request<NotificationsResponse>("/api/notifications", {
+    cache: "no-store",
+  });
+}
+
+export function markNotificationRead(id: string) {
+  return request<RentoraNotification | { ok: true }>("/api/notifications", {
+    method: "PATCH",
+    body: JSON.stringify({ id }),
+  });
+}
+
+export function markAllNotificationsRead() {
+  return request<{ ok: true }>("/api/notifications", {
+    method: "PATCH",
+    body: JSON.stringify({}),
   });
 }

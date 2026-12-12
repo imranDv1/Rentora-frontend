@@ -69,7 +69,7 @@ export default function PropertiesPage() {
         <div className="shell">
           <PropertyExplorer />
 
-          <div className="mt-16 flex flex-col items-center justify-between gap-5 rounded-[24px] border border-border/80 bg-[#F5F7FA]/60 px-6 py-7 sm:flex-row sm:px-8">
+          <div className="mt-16 flex flex-col items-center justify-between gap-5 rounded-[24px] border border-border/80 bg-[#fffef8]/60 px-6 py-7 sm:flex-row sm:px-8">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
                 <Sparkles className="size-4" strokeWidth={1.8} />

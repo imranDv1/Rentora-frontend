@@ -38,6 +38,7 @@ export interface PropertyLocation {
 }
 
 export interface Landlord {
+  userId?: string;
   name: string;
   avatar: string;
   since: string;
@@ -53,11 +54,31 @@ export interface PropertyAvailability {
   minLease: string;
 }
 
-/**
- * Rentora listings. Nested presentation data lives in JSONB columns so the
- * API can return exactly the shape the frontend already renders, while the
- * scalar columns stay easy to scan and sort.
- */
+export type PropertyStatus = "pending" | "published";
+
+export interface Property {
+  id: string;
+  title: string;
+  type: PropertyType;
+  tagline: string;
+  tag?: string;
+  featured?: boolean;
+  location: PropertyLocation;
+  price: number;
+  beds: number;
+  baths: number;
+  area: number;
+  rating: number;
+  reviews: number;
+  yearBuilt: number;
+  images: string[];
+  description: string[];
+  amenities: Amenity[];
+  landlord: Landlord;
+  availability: PropertyAvailability;
+  status: PropertyStatus;
+}
+
 export const property = pgTable(
   "property",
   {
@@ -87,8 +108,12 @@ export const property = pgTable(
       .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
+    status: text("status").$type<PropertyStatus>().default("pending").notNull(),
   },
-  (table) => [index("property_created_at_idx").on(table.createdAt)],
+  (table) => [
+    index("property_created_at_idx").on(table.createdAt),
+    index("property_status_idx").on(table.status),
+  ],
 );
 
 export const favorite = pgTable(
@@ -131,12 +156,38 @@ export const rentalRequest = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
-      .$onUpdate(() => /* @__PURE__ */ new Date())
-      .notNull(),
+      .$onUpdate(() => /* @__PURE__ */ new Date()),
   },
   (table) => [
     index("rental_request_property_id_idx").on(table.propertyId),
     index("rental_request_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type NotificationType =
+  | "property_approved"
+  | "property_removed"
+  | "property_submitted"
+  | "request_received"
+  | "request_status";
+
+export const notification = pgTable(
+  "notification",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    type: text("type").$type<NotificationType>().notNull(),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    propertyId: text("property_id"),
+    propertyTitle: text("property_title").notNull(),
+    readAt: timestamp("read_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("notification_user_id_idx").on(table.userId),
+    index("notification_created_at_idx").on(table.createdAt),
   ],
 );
 

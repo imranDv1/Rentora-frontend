@@ -90,7 +90,7 @@ export function PropertyCard({ property }: { property: Property }) {
           <h3 className="text-[18px] font-semibold leading-snug tracking-[-0.02em] text-ink">
             {property.title}
           </h3>
-          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F5F7FA]px-2 py-1 text-[11px] font-semibold text-ink">
+          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#fffef8]px-2 py-1 text-[11px] font-semibold text-ink">
             <Star
               className="size-3 fill-gold text-gold"
               strokeWidth={1}

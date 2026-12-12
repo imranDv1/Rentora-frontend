@@ -15,6 +15,9 @@ export const user = pgTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
     role: text("role"),
+    bio: text("bio"),
+    phone: text("phone"),
+    location: text("location"),
     banned: boolean("banned").default(false),
     banReason: text("ban_reason"),
     banExpires: timestamp("ban_expires"),

@@ -17,6 +17,17 @@ export function adminEmails(): string[] {
   );
 }
 
+export function landlordEmails(): string[] {
+  return Array.from(
+    new Set(
+      (process.env.LANDLORD_EMAILS ?? "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  );
+}
+
 type OtpType =
   | "sign-in"
   | "email-verification"
@@ -95,6 +106,8 @@ function buildOtpEmail({ otp, type }: { otp: string; type: OtpType }) {
 async function resolveSignupRole(email: string): Promise<string> {
   if (adminEmails().includes(email.toLowerCase())) return "admin";
 
+  if (landlordEmails().includes(email.toLowerCase())) return "landlord";
+
   try {
     const existingAdmin = await db
       .select({ id: schema.user.id })
@@ -153,6 +166,13 @@ export const auth = betterAuth({
           return { data: { ...user, role } };
         },
       },
+    },
+  },
+  user: {
+    additionalFields: {
+      bio: { type: "string", required: false },
+      phone: { type: "string", required: false },
+      location: { type: "string", required: false },
     },
   },
   emailAndPassword: {

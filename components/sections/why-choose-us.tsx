@@ -74,7 +74,7 @@ export function WhyChooseUs() {
               return (
                 <Reveal key={benefit.title} delay={index * 0.08}>
                   <div className="group flex gap-4 border-b border-border/80 py-6 first:border-t first:border-border/80 lg:gap-5 lg:py-7">
-                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F5F7FA] text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
+                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[#fffef8] text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
                       <Icon className="size-[18px]" strokeWidth={1.7} />
                     </span>
                     <div className="min-w-0 flex-1">

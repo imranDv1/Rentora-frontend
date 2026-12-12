@@ -18,7 +18,9 @@ type Props = {
  * resolves slugs created after the last build.
  */
 export function PropertyPageClient({ slug, initialProperty }: Props) {
-  const [property, setProperty] = useState<Property | undefined>(initialProperty);
+  const [property, setProperty] = useState<Property | undefined>(
+    initialProperty,
+  );
   const [loading, setLoading] = useState(!initialProperty);
   const [missing, setMissing] = useState(false);
 
@@ -79,7 +81,7 @@ export function PropertyPageClient({ slug, initialProperty }: Props) {
     <section className="pb-20 pt-32 sm:pt-36">
       <div className="shell">
         <div className="mx-auto max-w-lg rounded-[26px] border border-dashed border-border bg-paper px-6 py-16 text-center">
-          <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-[#F5F7FA] text-brand">
+          <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-[#fffef8] text-brand">
             <SearchX className="size-6" strokeWidth={1.6} />
           </span>
           <h1 className="mt-5 text-[2rem] leading-tight text-ink">

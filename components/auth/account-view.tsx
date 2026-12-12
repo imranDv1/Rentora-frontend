@@ -1,10 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  Bell,
+  Building2,
   CheckCircle2,
   Heart,
   LayoutDashboard,
@@ -13,7 +16,9 @@ import {
   Mail,
   ShieldCheck,
   Sparkles,
+  UserRound,
 } from "lucide-react";
+import { becomeLandlord } from "@/lib/api";
 import { useRentora } from "@/components/providers/rentora-context";
 import { authClient } from "@/lib/auth-client";
 import { initialsFor } from "@/lib/utils";
@@ -21,23 +26,36 @@ import { initialsFor } from "@/lib/utils";
 export function AccountView() {
   const router = useRouter();
   const { savedCount, setSavedOpen } = useRentora();
-  const {
-    data: session,
-    isPending,
-    refetch,
-  } = authClient.useSession();
+  const { data: session, isPending, refetch } = authClient.useSession();
   const [signingOut, setSigningOut] = useState(false);
+  const [becomingLandlord, setBecomingLandlord] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const user = session?.user;
-  const isAdmin =
-    (user as { role?: string | null } | undefined)?.role === "admin";
+  const role = (user as { role?: string | null } | undefined)?.role ?? "user";
+  const isAdmin = role === "admin";
+  const isLandlord = role === "landlord" || isAdmin;
+  const roleLabel =
+    role === "admin" ? "Admin" : role === "landlord" ? "Landlord" : "Renter";
 
   useEffect(() => {
     if (!isPending && !user) {
       router.replace("/login?next=/account");
     }
   }, [isPending, user, router]);
+
+  async function handleBecomeLandlord() {
+    setError(null);
+    setBecomingLandlord(true);
+    try {
+      await becomeLandlord();
+      await refetch();
+      router.push("/landlord");
+    } catch {
+      setBecomingLandlord(false);
+      setError("Could not switch your account to landlord. Please try again.");
+    }
+  }
 
   async function handleSignOut() {
     setError(null);
@@ -82,7 +100,7 @@ export function AccountView() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#F5F7FA] pb-12 pt-32 sm:pt-36">
+      <section className="relative overflow-hidden bg-[#fffef8] pb-12 pt-32 sm:pt-36">
         <div
           className="pointer-events-none absolute -right-32 -top-24 size-[32rem] rounded-full bg-brand/10 blur-[110px]"
           aria-hidden="true"
@@ -118,9 +136,19 @@ export function AccountView() {
           <div className="rounded-[26px] border border-border/80 bg-paper p-6 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-5">
               <div className="flex items-center gap-4">
-                <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[17px] font-bold text-brand">
-                  {initialsFor(user.name, user.email)}
-                </span>
+                {user.image ? (
+                  <Image
+                    src={user.image}
+                    alt={user.name || "Your profile photo"}
+                    width={64}
+                    height={64}
+                    className="size-16 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[17px] font-bold text-brand">
+                    {initialsFor(user.name, user.email)}
+                  </span>
+                )}
                 <div>
                   <h2 className="text-[1.75rem] leading-tight tracking-[-0.02em] text-ink">
                     {user.name || "Rentora member"}
@@ -151,6 +179,14 @@ export function AccountView() {
               </div>
               <div>
                 <dt className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                  Account type
+                </dt>
+                <dd className="mt-1.5 text-[13px] font-semibold text-ink">
+                  {roleLabel}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                   Sign-in method
                 </dt>
                 <dd className="mt-1.5 text-[13px] font-semibold text-ink">
@@ -168,7 +204,7 @@ export function AccountView() {
               </p>
             )}
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 [&>*]:w-full">
               <button
                 type="button"
                 onClick={() => setSavedOpen(true)}
@@ -182,6 +218,46 @@ export function AccountView() {
                   </span>
                 )}
               </button>
+              {isLandlord ? (
+                <Link
+                  href="/landlord"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-brand/25 bg-brand-soft px-5 text-[12px] font-semibold text-brand transition-colors hover:bg-brand/10"
+                >
+                  <Building2 className="size-4" strokeWidth={1.8} />
+                  Landlord dashboard
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleBecomeLandlord()}
+                  disabled={becomingLandlord}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-brand/25 bg-brand-soft px-5 text-[12px] font-semibold text-brand transition-colors hover:bg-brand/10 disabled:opacity-60"
+                >
+                  {becomingLandlord ? (
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      strokeWidth={2}
+                    />
+                  ) : (
+                    <Building2 className="size-4" strokeWidth={1.8} />
+                  )}
+                  {becomingLandlord ? "Switching" : "List a home"}
+                </button>
+              )}
+              <Link
+                href="/profile"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-paper px-5 text-[12px] font-semibold text-ink/70 transition-colors hover:bg-[#fffef8]"
+              >
+                <UserRound className="size-4" strokeWidth={1.8} />
+                Edit profile
+              </Link>
+              <Link
+                href="/notifications"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-paper px-5 text-[12px] font-semibold text-ink/70 transition-colors hover:bg-[#fffef8]"
+              >
+                <Bell className="size-4" strokeWidth={1.8} />
+                Notifications
+              </Link>
               {isAdmin && (
                 <Link
                   href="/admin"
@@ -195,7 +271,7 @@ export function AccountView() {
                 type="button"
                 onClick={handleSignOut}
                 disabled={signingOut}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-paper px-5 text-[12px] font-semibold text-ink/70 transition-colors hover:bg-[#F5F7FA] disabled:opacity-60"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-paper px-5 text-[12px] font-semibold text-ink/70 transition-colors hover:bg-[#fffef8] disabled:opacity-60"
               >
                 {signingOut ? (
                   <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />
@@ -210,7 +286,7 @@ export function AccountView() {
           <div className="flex flex-col gap-4">
             <Link
               href="/properties"
-              className="group rounded-[22px] border border-border/80 bg-[#F5F7FA]/60 p-6 transition-colors hover:border-brand/30 hover:bg-brand-soft/40"
+              className="group rounded-[22px] border border-border/80 bg-[#fffef8]/60 p-6 transition-colors hover:border-brand/30 hover:bg-brand-soft/40"
             >
               <span className="inline-flex size-9 items-center justify-center rounded-full bg-brand-soft text-brand">
                 <Sparkles className="size-4" strokeWidth={1.8} />
@@ -231,7 +307,7 @@ export function AccountView() {
             </Link>
 
             <div className="rounded-[22px] border border-border/80 bg-paper p-6">
-              <span className="inline-flex size-9 items-center justify-center rounded-full bg-[#F5F7FA] text-brand">
+              <span className="inline-flex size-9 items-center justify-center rounded-full bg-[#fffef8] text-brand">
                 <ShieldCheck className="size-4" strokeWidth={1.8} />
               </span>
               <p className="mt-4 text-[13px] font-semibold text-ink">
