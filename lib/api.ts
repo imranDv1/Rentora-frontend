@@ -158,6 +158,7 @@ export type AdminRequestSummary = {
   propertyId: string;
   propertyTitle: string;
   propertyStatus: "pending" | "published";
+  coverImage?: string | null;
   total: number;
   pending: number;
   contacted: number;

@@ -1300,40 +1300,47 @@ export default function AdminPage() {
               {requestSummary.map((item) => (
                 <article
                   key={item.propertyId}
-                  className="rounded-[18px] border border-border/70 bg-background/60 p-4"
+                  className="overflow-hidden rounded-[18px] border border-border/70 bg-background/60"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/properties/${item.propertyId}`}
-                        className="truncate text-[13.5px] font-semibold text-ink underline-offset-4 hover:text-brand hover:underline"
-                      >
-                        {item.propertyTitle}
-                      </Link>
-                      <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                        {item.propertyStatus === "published" ? "Live" : "In review"}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand">
+                  <div className="relative h-28 w-full bg-zinc-200">
+                    <Image
+                      src={item.coverImage ?? "/properties/alder-main.jpg"}
+                      alt={item.propertyTitle}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                      className="object-cover"
+                    />
+                    <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-ink shadow-sm">
+                      {item.propertyStatus === "published" ? "Live" : "In review"}
+                    </span>
+                    <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-brand shadow-sm">
                       {item.total}
                     </span>
                   </div>
+                  <div className="p-4">
+                    <Link
+                      href={`/properties/${item.propertyId}`}
+                      className="block truncate text-[13.5px] font-semibold text-ink underline-offset-4 hover:text-brand hover:underline"
+                    >
+                      {item.propertyTitle}
+                    </Link>
 
-                  <p className="mt-4 text-[12px] font-medium text-ink">
-                    This house has {item.total} {item.total === 1 ? "request" : "requests"}.
-                  </p>
-                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/70 pt-3 text-center">
-                    <div>
-                      <p className="text-[15px] font-semibold text-ink">{item.pending}</p>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Pending</p>
-                    </div>
-                    <div>
-                      <p className="text-[15px] font-semibold text-ink">{item.contacted}</p>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Contacted</p>
-                    </div>
-                    <div>
-                      <p className="text-[15px] font-semibold text-ink">{item.approved}</p>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Approved</p>
+                    <p className="mt-3 text-[12px] font-medium text-ink">
+                      This house has {item.total} {item.total === 1 ? "request" : "requests"}.
+                    </p>
+                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/70 pt-3 text-center">
+                      <div>
+                        <p className="text-[15px] font-semibold text-ink">{item.pending}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Pending</p>
+                      </div>
+                      <div>
+                        <p className="text-[15px] font-semibold text-ink">{item.contacted}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Contacted</p>
+                      </div>
+                      <div>
+                        <p className="text-[15px] font-semibold text-ink">{item.approved}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Approved</p>
+                      </div>
                     </div>
                   </div>
                 </article>

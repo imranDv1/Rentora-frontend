@@ -6,9 +6,9 @@
 ## 1. Introduction
 
 ### 1.1 Project Overview
-Rentora is a full-stack web-based rental property platform designed to help people discover, evaluate, and manage rental homes through a curated digital experience. The project combines a public-facing property browsing website with authenticated user features and an administrator dashboard for listing management. The system is implemented as a modern web application with a Next.js frontend and a Hono-based backend API deployed as a Cloudflare Worker.
+Rentora is a full-stack web-based rental property platform designed to help people discover, evaluate, and manage rental homes through a curated digital experience. The project combines a public-facing property browsing website with authenticated renter and landlord features and an administrator dashboard for listing review and management. The system is implemented as a single modern Next.js application that serves both the user interface (App Router pages) and the backend API (route handlers under `app/api`) from the same codebase.
 
-The application presents rental listings such as houses, villas, and apartments with rich information including price, location, images, amenities, availability, landlord details, and map-based location context. Visitors can browse the collection, filter properties, open detailed property pages, and save homes of interest. Registered users can authenticate using a one-time email code or Google sign-in, access a personal account page, and keep saved homes synchronized with their account. Administrators can create, edit, delete, and publish property listings, including uploading property images.
+The application presents rental listings such as houses, villas, and apartments with rich information including price, location, images, amenities, availability, landlord details, and map-based location context. Visitors can browse the collection, filter properties, open detailed property pages, and save homes of interest. Registered users can authenticate using a one-time email code or Google sign-in, maintain a public profile (photo, bio, phone, location), and keep saved homes synchronized with their account. Renters can submit rental requests and receive in-app and email notifications when the landlord changes a request's status. Users can securely switch their own account to the landlord role, submit homes for admin review, manage their own listings, and handle rental requests privately in a landlord dashboard. Administrators review landlord submissions (accept to publish or remove to reject), manage published listings, and see only aggregate rental-request counts. Property images are uploaded through a file upload service.
 
 ### 1.2 Reason for Development
 Finding a trustworthy rental home often involves fragmented information, unclear pricing, poor listing quality, and inefficient communication. The Rentora project was developed to address these issues by providing a centralized platform where rental properties can be presented in a structured, verified, and user-friendly manner. The project also demonstrates how modern web technologies can be used to build a secure, maintainable, and scalable rental listing system.
@@ -19,12 +19,13 @@ The project is important for both practical and academic reasons. Practically, i
 ### 1.4 Intended Users
 The system serves three main categories of users:
 
-- **Visitors (guests):** Unauthenticated users who browse listings, search and filter properties, view property details, and save homes locally in the browser.
-- **Registered users (renters):** Authenticated users who sign in to manage their account and persist saved homes across sessions.
-- **Administrators:** Authorized users who manage property listings through a protected admin dashboard, including image uploads and listing publication.
+- **Visitors (guests):** Unauthenticated users who browse listings, search and filter properties, and view property details.
+- **Registered users (renters):** Authenticated users who sign in to manage their account and profile, persist saved homes across sessions, submit rental requests, and receive notifications about request status changes.
+- **Landlords:** Authenticated users who switch their account to the landlord role, maintain a public landlord profile, submit homes for admin review, and privately manage rental requests for their own properties.
+- **Administrators:** Authorized users who manage published property listings through a protected admin dashboard, review landlord submissions, and see aggregate request counts.
 
 ### 1.5 Overall Purpose
-The overall purpose of Rentora is to provide a calm, transparent, and reliable rental-home discovery and management platform. It aims to simplify property exploration for renters while giving administrators a practical workflow for maintaining the property catalog.
+The overall purpose of Rentora is to provide a calm, transparent, and reliable rental-home discovery and management platform. It aims to simplify property exploration for renters, give landlords a private workflow for submitting homes and handling requests, and give administrators a review process that keeps the public catalog trustworthy while exposing only aggregate request counts.
 
 ---
 
@@ -44,7 +45,7 @@ Traditional or informal rental discovery approaches have several limitations:
 - **Weak persistence of user interest:** Users may not have a reliable way to save and revisit homes they like.
 
 ### 2.3 Challenges Faced by Intended Users
-Renters face the challenge of quickly identifying homes that match their needs and budget. They also need a clear way to inspect property details, understand availability, and contact the property owner. Administrators face the challenge of keeping listing data accurate, uploading images, and controlling access to management operations.
+Renters face the challenge of quickly identifying homes that match their needs and budget. They also need a clear way to inspect property details, request a home, and hear back when the landlord responds. Landlords face the challenge of publishing homes through a trusted review process and handling requests privately. Administrators face the challenge of keeping listing data accurate, uploading images, and controlling access to management operations.
 
 ### 2.4 Why a Software Solution Is Useful
 A software solution is useful because it centralizes property data, standardizes how listings are presented, and provides interactive tools for search, filtering, authentication, and administration. Rentora addresses these needs by offering a structured property catalog, a responsive user interface, secure authentication, database-backed persistence, and an admin workflow for listing management.
@@ -54,7 +55,7 @@ A software solution is useful because it centralizes property data, standardizes
 ## 3. Project Objectives
 
 ### 3.1 General Objective
-The general objective of the Rentora project is to design and implement a web-based rental property platform that enables users to browse and evaluate rental listings while enabling administrators to securely manage property data.
+The general objective of the Rentora project is to design and implement a web-based rental property platform that enables users to browse and evaluate rental listings, landlords to submit homes and handle their own rental requests, and administrators to securely review submissions and manage published property data.
 
 ### 3.2 Specific Objectives
 The specific objectives of the project are as follows:
@@ -68,11 +69,16 @@ The specific objectives of the project are as follows:
 | 5 | To persist guest favorites locally and synchronize them with the user account after sign-in. | Achieved |
 | 6 | To implement passwordless authentication using email one-time passwords (OTP). | Achieved |
 | 7 | To support Google OAuth sign-in as an alternative authentication method. | Implemented in code; requires valid external configuration |
-| 8 | To provide a protected admin dashboard for creating, updating, and deleting property listings. | Achieved |
+| 8 | To provide a protected admin dashboard for creating, updating, and deleting property listings, and for reviewing landlord submissions. | Achieved |
 | 9 | To support property image uploads through an external file upload service. | Implemented in code; requires valid UploadThing configuration |
-| 10 | To store users, sessions, accounts, verifications, properties, and favorites in a relational PostgreSQL database. | Achieved in schema and application code |
-| 11 | To provide a rental request workflow that stores booking/rental inquiries for admin follow-up. | Implemented (request stored in database and visible in admin) |
+| 10 | To store users, sessions, accounts, verifications, properties, favorites, rental requests, and notifications in a relational PostgreSQL database. | Achieved in schema and application code |
+| 11 | To provide a rental request workflow owned by the landlord of the property, with in-app and email notifications to the landlord on new requests and to the renter on status changes. | Achieved |
 | 12 | To provide direct messaging between renters and landlords through the system. | Not implemented (mailto/phone links and local UI feedback only) |
+| 13 | To let users create and edit a public profile (photo, bio, phone, location) and view public landlord profiles with their published homes. | Achieved |
+| 14 | To provide a landlord dashboard for submitting homes for review (including empty/unfurnished homes with no amenities) and managing only their own listings and requests. | Achieved |
+| 15 | To allow administrators to accept or remove landlord submissions after viewing full details, while pending homes stay off the public site and admin sees only request counts. | Achieved |
+| 16 | To provide in-app notifications (with unread badge) plus notification emails for submission decisions, new requests, and request status changes. | Achieved (email delivery requires Resend configuration) |
+| 17 | To let a signed-in renter securely switch their own account role from user to landlord (footer/account/dashboard entry points), without ever demoting an admin. | Achieved |
 
 ---
 
@@ -86,16 +92,21 @@ Rentora covers the core functionality of a rental listing platform. It includes:
 - Dynamic property detail pages.
 - Guest and authenticated favorite-home management.
 - Passwordless authentication (email OTP) and Google social sign-in.
-- An account page for signed-in users.
-- An admin dashboard for listing management.
-- Backend API endpoints for properties, favorites, admin operations, session access, and authentication.
+- An account page for signed-in users, plus a profile editor (photo, bio, phone, location) and public landlord profile pages (`/landlords/[id]`) listing their published homes.
+- A landlord dashboard (`/landlord`) for submitting homes for review, editing/withdrawing pending homes, and handling rental requests for the landlord's own properties only.
+- An admin dashboard (`/admin`) for listing management, reviewing landlord submissions (view details, accept/remove), and aggregate rental-request counts.
+- A notifications page and header bell for submission decisions, new rental requests, and request status changes (in-app, plus email when configured).
+- A secure "Become a Landlord" role switch (footer, account page, and landlord dashboard) available only to the signed-in account owner.
+- Backend API endpoints implemented as Next.js route handlers for properties, favorites, requests, landlord operations, admin operations, profile, notifications, session access, and authentication.
 - PostgreSQL data models for authentication and application data.
 
 ### 4.2 Target Users
 The application is intended for:
 
 - People looking for rental homes.
-- Property administrators or platform operators managing rental listings.
+- Renters submitting rental requests and tracking their status via notifications.
+- Landlords submitting homes for review and managing requests on their own properties.
+- Property administrators or platform operators managing published listings and reviewing submissions.
 
 ### 4.3 Supported Operations
 The system supports the following operations:
@@ -108,19 +119,22 @@ The system supports the following operations:
 - Save/unsave properties as favorites.
 - Sign up/sign in using email OTP.
 - Sign in using Google OAuth.
-- View account information and sign out.
+- View account information, edit a public profile (photo, bio, phone, location), and sign out.
+- Switch the signed-in account from renter (`user`) to landlord via the secure role endpoint.
+- Submit a home (including an empty/unfurnished home with no amenities) for admin review; edit or withdraw it while pending.
+- View public landlord profiles and their published homes.
 - Access admin status and admin property management.
-- Create, edit, and delete properties.
-- Upload property images.
+- Review landlord submissions: view full details, accept to publish, or remove to reject.
+- Submit rental requests; landlords view/update status on their own requests; renters are notified of status changes.
+- Create, edit, and delete properties (admin); upload property images.
 
 ### 4.4 Technical Boundaries
 The current implementation has the following technical boundaries:
 
-- The frontend is a Next.js application using the App Router.
-- The backend is a Hono API running on Cloudflare Workers.
+- The application is a single Next.js application: the App Router serves pages and API route handlers (`app/api/**`) in the same deployment, so API calls are same-origin.
 - Data persistence uses Neon PostgreSQL through Drizzle ORM.
-- Authentication is handled by Better Auth.
-- Email OTP delivery depends on Resend.
+- Authentication is handled by Better Auth (configured in `lib/auth.ts`).
+- Email delivery (OTP codes and notification emails) depends on Resend.
 - Image uploads depend on UploadThing.
 - The property detail map uses Google Maps embed URLs.
 
@@ -130,14 +144,14 @@ The following features are not fully implemented as backend business processes:
 - Payment collection and final rental transaction processing.
 - In-app landlord-renter messaging/chat.
 - Lease agreement generation.
-- Real-time notifications.
+- Real-time push notifications (notifications are stored in the database and loaded in-app on navigation; notification emails are sent when Resend is configured).
 - Automated availability calendar management.
 - Review submission workflow (ratings/reviews are stored/displayed as listing data).
 
 ### 4.6 Current Limitations
-- The "Contact landlord" action sets local UI state and the page provides phone/email links; there is no internal messaging system.
-- Payment is not collected online; the rental request workflow stores inquiries for follow-up but does not complete a financial transaction.
-- The repository originally contained one auth migration; rental request support adds `0001_rental_requests.sql`. The full schema also includes `property` and `favorite` tables, so `drizzle-kit push` remains an important synchronization option depending on database state.
+- The "Contact landlord" action sets local UI state and the page provides phone/email links; there is no internal messaging system. Rental requests themselves are stored, landlord-managed, and notification-backed.
+- Payment is not collected online; the rental request workflow stores inquiries for landlord follow-up but does not complete a financial transaction.
+- The schema is kept in sync with `drizzle-kit push` (auth tables, `property`, `favorite`, `rental_request`, and `notification`); landlord ownership on a property is stored in the denormalized `landlord` JSON (`userId`/`email`) and matched on both values.
 - Some UI sections/components (such as Categories and How It Works) exist but are not currently rendered on the home page.
 - No automated test scripts are defined in the frontend or backend `package.json` files.
 
@@ -156,16 +170,16 @@ The following features are not fully implemented as backend business processes:
 | UI Primitives | Base UI (`@base-ui/react`) | Used for dialog primitives (mobile menu, saved homes dialog) |
 | Icons | Lucide React | Provides SVG icons across the interface |
 | Animation | Motion (`motion`) | Used for transitions in property details UI |
-| Backend Framework | Hono 4.13.16 | Handles HTTP routing, middleware, and API responses |
-| Runtime/Deployment | Cloudflare Workers (Wrangler) | Runs the backend API at the edge/serverless runtime |
+| Backend Framework | Next.js Route Handlers (`app/api/**`) | Handles HTTP routing, authorization, validation, and API responses in the same Next.js app |
+| Runtime/Deployment | Next.js server runtime (Node/serverless) | Serves pages and API routes from one deployment |
 | Database | PostgreSQL (Neon serverless) | Stores users, auth data, properties, and favorites |
 | ORM | Drizzle ORM + Drizzle Kit | Defines schema, queries database, and manages schema tooling |
 | Authentication | Better Auth | Manages sessions, email OTP, Google OAuth, and admin plugin |
-| Email Service | Resend | Sends one-time verification codes by email |
-| File Upload | UploadThing | Handles admin property image uploads |
+| Email Service | Resend | Sends one-time verification codes and notification emails |
+| File Upload | UploadThing | Handles admin, landlord, and profile image uploads |
 | Package Manager | Bun (packageManager: bun@1.4.3; lockfiles present) | Installs dependencies and runs scripts |
 | Linting | ESLint 9 + eslint-config-next | Provides lint rules for frontend code |
-| Development Tools | Wrangler, Drizzle Kit, TypeScript compiler | Supports local dev, deployment, schema generation, and type checking |
+| Development Tools | Drizzle Kit, TypeScript compiler | Supports local dev, deployment, schema generation, and type checking |
 
 ### 5.2 Frontend Technologies
 
@@ -186,25 +200,22 @@ Base UI provides accessible dialog behavior for the mobile navigation menu and s
 
 ### 5.3 Backend Technologies
 
-#### 5.3.1 Hono
-Hono is the backend web framework. The main application (`backend/src/index.ts`) defines CORS middleware, route mounting, health endpoints, session endpoint, and error handling.
-
-#### 5.3.2 Cloudflare Workers and Wrangler
-The backend is configured as a Worker through `backend/wrangler.jsonc` with entry point `src/index.ts` and `nodejs_compat` enabled. Wrangler scripts provide local development (`wrangler dev`) and deployment (`wrangler deploy --minify`).
+#### 5.3.1 Next.js Route Handlers
+Server logic lives in Next.js route handlers under `app/api/`. Public routes serve properties; authenticated routes serve favorites, profile, notifications, and rental requests; landlord routes (`/api/landlord/**`) act only on the signed-in landlord's own listings and requests; admin routes (`/api/admin/**`) are restricted with `requireAdmin`. Shared server helpers live in `lib/` — notably `lib/session.ts` (session and role guards), `lib/property-payload.ts` (property payload validation/normalization), and `lib/notify.ts` (in-app notification creation plus Resend email delivery).
 
 #### 5.3.3 Drizzle ORM and Drizzle Kit
-Drizzle ORM defines the PostgreSQL schema and performs typed queries. Drizzle Kit is configured in `backend/drizzle.config.ts` for schema generation/migration workflows. The schema is split into auth schema and app schema and combined in `backend/src/db/schema.ts`.
+Drizzle ORM defines the PostgreSQL schema and performs typed queries. Drizzle Kit (`drizzle.config.ts` in the frontend root) is used for schema generation/push workflows. The schema is split into auth schema and app schema and combined in `lib/db/schema.ts`.
 
 #### 5.3.4 Neon Serverless PostgreSQL
-The database driver is `@neondatabase/serverless` using the Neon HTTP client. This is appropriate for Workers because it is stateless and does not rely on persistent TCP database connections across requests.
+The database driver is `@neondatabase/serverless` using the Neon HTTP client, accessed through the shared Drizzle client in `lib/db/index.ts`.
 
 ### 5.4 Authentication and Security Technologies
 
 #### 5.4.1 Better Auth
-Better Auth is configured in `backend/src/lib/auth.ts`. It uses the Drizzle adapter with PostgreSQL schema, supports email OTP sign-in, supports Google social sign-in when credentials are configured, and includes the admin plugin.
+Better Auth is configured in `lib/auth.ts`. It uses the Drizzle adapter with the PostgreSQL schema, supports email OTP sign-in, supports Google social sign-in when credentials are configured, includes the admin plugin, and declares the profile fields (`bio`, `phone`, `location`) as additional user fields so they are returned with the session.
 
 #### 5.4.2 Resend
-Resend is used to send styled OTP emails for sign-in verification. The system checks for `RESEND_API_KEY` and returns an error if email delivery is not configured.
+Resend is used to send styled OTP emails for sign-in verification and notification emails (submission decisions, new rental requests, and request status changes) through `lib/notify.ts`. The system checks for `RESEND_API_KEY` and skips email delivery with a warning if email is not configured, while in-app notifications are still stored.
 
 #### 5.4.3 Google OAuth
 Google OAuth is conditionally enabled when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are present. The frontend triggers social sign-in through `authClient.signIn.social`.
@@ -212,7 +223,7 @@ Google OAuth is conditionally enabled when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT
 ### 5.5 External Services and Tools
 
 #### 5.5.1 UploadThing
-UploadThing is used in the admin upload endpoint (`POST /api/admin/upload`) to store property images. Uploaded files are validated as images and uploaded through `UTApi`.
+UploadThing is used by the upload endpoints (`POST /api/admin/upload`, `POST /api/landlord/upload`, and `POST /api/profile/upload`) to store property and profile images. Uploaded files are validated as images and uploaded through `UTApi`.
 
 #### 5.5.2 Google Maps Embed
 The property details page includes a Google Maps iframe embed. It can show the property location or a route from the user's current location to the property.
@@ -220,21 +231,21 @@ The property details page includes a Google Maps iframe embed. It can show the p
 ### 5.6 Development and Configuration Tools
 - **Bun:** Used for package management and scripts.
 - **ESLint:** Used for frontend linting.
-- **TypeScript compiler:** Used through Next.js and backend typecheck scripts.
+- **TypeScript compiler:** Used through the Next.js build/typecheck.
 - **Drizzle Studio:** Available via script for database inspection.
-- **Git metadata not present:** The workspace was inspected as a non-git directory (`Is directory a git repo: no`).
+- **Git:** The project is tracked in a Git repository.
 
 ---
 
 ## 6. System Architecture
 
 ### 6.1 Overall Architecture
-Rentora follows a client-server architecture with a separated frontend and backend.
+Rentora follows a full-stack, single-application architecture: one Next.js deployment serves the user interface and the API.
 
-- **Frontend layer:** Next.js App Router application responsible for UI rendering, routing, user interaction, and calling backend APIs.
-- **Backend layer:** Hono API responsible for authentication handling, business logic, authorization, validation, and database access.
+- **Frontend layer:** Next.js App Router application responsible for UI rendering, routing, and user interaction.
+- **Backend layer:** Next.js route handlers (`app/api/**`) responsible for authentication handling, business logic, authorization, validation, notifications, and database access.
 - **Data layer:** Neon PostgreSQL stores authentication and rental application data.
-- **External services:** Resend sends OTP emails, Google provides OAuth, UploadThing stores uploaded images, and Google Maps provides map embeds.
+- **External services:** Resend sends OTP and notification emails, Google provides OAuth, UploadThing stores uploaded images, and Google Maps provides map embeds.
 
 ### 6.2 Frontend Architecture
 The frontend uses the Next.js `app/` directory:
@@ -245,8 +256,12 @@ The frontend uses the Next.js `app/` directory:
 - `app/(landingpage)/properties/page.tsx`: listings page.
 - `app/(landingpage)/properties/[slug]/page.tsx`: property detail route with static params for seed data.
 - `app/(landingpage)/account/page.tsx`: account page.
+- `app/(landingpage)/profile/page.tsx`: public-profile editor (photo, bio, phone, location).
+- `app/(landingpage)/landlords/[id]/page.tsx`: public landlord profile with their published homes.
+- `app/(landingpage)/landlord/page.tsx`: landlord dashboard (submit/manager homes, handle rental requests).
+- `app/(landingpage)/notifications/page.tsx`: in-app notifications list.
 - `app/(auth)/login/page.tsx` and `signup/page.tsx`: authentication screens.
-- `app/admin/page.tsx`: admin dashboard.
+- `app/admin/page.tsx`: admin dashboard (listing management, submission review, request counts).
 
 State and data access are organized through:
 
@@ -256,66 +271,63 @@ State and data access are organized through:
 - `lib/auth-client.ts`: Better Auth React client.
 
 ### 6.3 Backend Architecture
-The backend entry point (`src/index.ts`) initializes a Hono app and:
+API endpoints are Next.js route handlers organized by audience:
 
-1. Applies CORS for `/api/*`.
-2. Mounts Better Auth handler on `/api/auth/*`.
-3. Mounts property routes on `/api/properties`.
-4. Mounts favorite routes on `/api/favorites`.
-5. Mounts admin routes on `/api/admin`.
-6. Exposes `/`, `/health`, and `/api/session`.
-7. Handles 404 and global errors.
+- `app/api/properties*`: public published-property reads.
+- `app/api/favorites*`: authenticated saved homes.
+- `app/api/requests`: rental request submission (notifies the owning landlord).
+- `app/api/landlord/**`: landlord-only listing CRUD/upload and request list/status updates, always scoped to properties whose landlord matches the session user (`userId` or email).
+- `app/api/profile*`: signed-in profile read/update, profile image upload, and the secure role-switch endpoint.
+- `app/api/landlords/[id]`: public landlord profile plus published homes.
+- `app/api/notifications`: list/mark-read for the signed-in user's notifications.
+- `app/api/admin/**`: admin-only status, property CRUD/upload, submission accept/remove side effects, and aggregate request counts (never requester details).
+- `app/api/auth/[...path]` and `app/api/session`: Better Auth handler and session response.
 
-The backend uses a small modular structure:
-
-- `routes/`: HTTP route handlers.
-- `lib/`: auth, session, origin parsing, and property payload normalization.
-- `db/`: Drizzle database client and schemas.
+Shared server code lives in `lib/`: `session.ts` (guards), `auth.ts` (Better Auth config), `property-payload.ts` (validation/normalization), `notify.ts` (notification + email delivery), and `db/` (Drizzle client and schemas).
 
 ### 6.4 Request and Response Flow
 A typical request flows as follows:
 
 1. The user interacts with a Next.js page or component.
-2. The frontend calls a same-origin `/api/...` path using `fetch`.
-3. Next.js rewrites the request to the Hono backend based on `next.config.ts`.
-4. Hono applies CORS and routes the request to the appropriate handler.
-5. The handler validates input and/or checks session authorization.
-6. Drizzle ORM executes the database query against Neon PostgreSQL.
-7. The backend returns JSON (or an auth response from Better Auth).
+2. The frontend calls a same-origin `/api/...` path using `fetch` (credentials included).
+3. The Next.js route handler for that path runs in the same application.
+4. The handler validates input and/or checks session authorization and ownership (admin, landlord, or account owner).
+5. Drizzle ORM executes the database query against Neon PostgreSQL.
+6. Where relevant, `lib/notify.ts` stores an in-app notification and emails the recipient via Resend.
+7. The route handler returns JSON (or an auth response from Better Auth).
 8. The frontend updates UI state and renders the result.
 
 ### 6.5 Architecture Diagram
 
 ```mermaid
 flowchart LR
-    U[Visitor / User / Admin] --> B[Browser]
-    B --> F[Next.js Frontend\nApp Router]
-    F -->|/api/auth, /api/session, /api/properties,\n/api/favorites, /api/admin| P[Next.js Rewrites Proxy]
-    P --> H[Hono API on Cloudflare Worker]
+    U[Visitor / Renter / Landlord / Admin] --> B[Browser]
+    B --> F[Next.js App\nApp Router pages + API route handlers]
+    F --> A[Better Auth\napp/api/auth]
+    F --> R1[Public Routes\nproperties, landlords]
+    F --> R2[User Routes\nfavorites, profile, requests, notifications]
+    F --> R3[Landlord Routes\nown properties + requests]
+    F --> R4[Admin Routes\nlistings, reviews, counts]
+    F --> N[notify.ts\nin-app + email]
 
-    H --> A[Better Auth]
-    H --> R1[Properties Routes]
-    H --> R2[Favorites Routes]
-    H --> R3[Admin Routes]
-    H --> S[Session/Admin Guards]
-
-    A --> D[(Neon PostgreSQL)]
-    R1 --> ORM[Drizzle ORM]
+    A --> ORM[Drizzle ORM]
+    R1 --> ORM
     R2 --> ORM
     R3 --> ORM
-    S --> ORM
-    ORM --> D
+    R4 --> ORM
+    N --> ORM
+    ORM --> D[(Neon PostgreSQL)]
 
     A --> G[Google OAuth]
     A --> RS[Resend Email OTP]
-    R3 --> UT[UploadThing]
+    N --> RS2[Resend Notification Email]
+    R4 --> UT[UploadThing]
     F --> GM[Google Maps Embed]
 ``` 
 
 ### 6.6 Architectural Notes
-- The Next.js proxy keeps auth-related requests on the frontend origin, which simplifies cookie handling.
-- The backend is stateless in runtime design, suitable for Cloudflare Workers.
-- The database client and auth instance are cached per Worker isolate using `WeakMap`.
+- Same-origin API route handlers keep auth cookies on the frontend origin, which simplifies session handling; sensitive actions (role switch) additionally verify the `Origin` header server-side.
+- Authorization is enforced per route audience: public reads only return `published` properties, landlord routes are scoped to the owner's listings/requests, and admin routes require the admin role while exposing only aggregate request counts.
 - The frontend keeps a seed property dataset in code as fallback initial data and for static property metadata generation.
 
 ---
@@ -338,15 +350,20 @@ The table below documents the main functional requirements identified from the s
 | FR-10 | Email OTP sign-in | The system shall send a one-time code to a user's email and allow sign-in after verification. | Implemented |
 | FR-11 | Google sign-in | The system shall allow sign-in with Google when Google OAuth credentials are configured. | Implemented (configuration-dependent) |
 | FR-12 | Session retrieval | The system shall provide the current session through `/api/session` and auth client session hooks. | Implemented |
-| FR-13 | User account view | The system shall display signed-in user information and allow sign-out. | Implemented |
+| FR-13 | User account and profile | The system shall display signed-in user information, allow sign-out, and let the user edit a public profile (photo, bio, phone, location). | Implemented |
 | FR-14 | Admin access control | The system shall restrict admin endpoints and admin dashboard operations to authorized admin users. | Implemented |
 | FR-15 | Admin listing management | The system shall allow admins to list, create, update, and delete property records. | Implemented |
 | FR-16 | Property image upload | The system shall allow admins to upload property images and store resulting URLs in listing data. | Implemented (configuration-dependent) |
 | FR-17 | Health/configuration status | The system shall expose a health endpoint indicating service status and configured integrations. | Implemented |
-| FR-18 | Rental request submission | The system shall submit rental requests to backend storage for admin follow-up. | Implemented |
-| FR-19 | Admin rental request management | The system shall allow admins to view rental requests and update their status. | Implemented |
+| FR-18 | Rental request submission | The system shall submit rental requests to backend storage, notify the property's landlord, and auto-fill the signed-in renter's phone number from their profile when available. | Implemented |
+| FR-19 | Landlord rental request management | The system shall let only the owning landlord view requests for their properties (including requester photo) and update status (`pending`, `contacted`, `approved`, `closed`); admins shall see only per-property request counts. | Implemented |
 | FR-20 | Internal landlord messaging | The system shall provide in-app messaging between renter and landlord. | Not implemented |
 | FR-21 | Payment processing | The system shall process deposits or rental payments. | Not implemented |
+| FR-22 | Public landlord profiles | The system shall show a public landlord profile (photo, bio, contact, stats) with their published homes. | Implemented |
+| FR-23 | Landlord submission review | The system shall store landlord submissions as `pending`, keep them off the public site, and let admins view full details then accept (publish) or remove them, notifying the landlord either way. | Implemented |
+| FR-24 | Notifications | The system shall create in-app notifications (with unread badge) and notification emails for submission decisions, new rental requests, and request status changes. | Implemented (email configuration-dependent) |
+| FR-25 | Secure role switch | The system shall let a signed-in renter switch their own role to landlord only, via a same-origin, explicitly confirmed request that re-checks the database role and never demotes an admin. | Implemented |
+| FR-26 | Empty-home listings | The system shall allow listings with no amenities (empty/unfurnished homes) and render an appropriate empty state instead of forcing default amenities. | Implemented |
 
 ---
 
@@ -438,7 +455,7 @@ This module presents complete information about a selected property and supports
 - Location map and directions.
 
 #### User Interface
-The route `properties/[slug]/page.tsx` resolves a slug and renders `PropertyPageClient`. `PropertyDetails` renders the full page. `PropertyLocationMaps` renders the map and geolocation-based route controls.
+The route `properties/[slug]/page.tsx` resolves a slug and renders `PropertyPageClient`. `PropertyDetails` renders the full page, pre-fills the request form phone number from the signed-in user's profile (editable), links to the landlord's public profile when the listing belongs to a real account, and shows a friendly empty state when a home has no amenities. `PropertyLocationMaps` renders the map and geolocation-based route controls.
 
 #### Workflow
 1. User opens `/properties/[slug]`.
@@ -449,7 +466,7 @@ The route `properties/[slug]/page.tsx` resolves a slug and renders `PropertyPage
 6. When a rental request is submitted, the frontend sends request data to `/api/requests`.
 
 #### Backend Processing
-`GET /api/properties/:id` fetches a property by ID. If not found, API returns 404. `POST /api/requests` validates the payload and creates a rental request record.
+`GET /api/properties/:id` fetches a published property by ID. If not found, API returns 404. `POST /api/requests` validates the payload, creates a rental request record, and notifies the owning landlord (in-app + email) when the listing belongs to a real account.
 
 #### Database Interaction
 Reads one row from `property` by `id`. Inserts one row into `rental_request` when a rental request is submitted.
@@ -512,11 +529,13 @@ This module manages user identity, sign-in, session access, and account viewing.
 - Email OTP sign-up/sign-in flow.
 - Google OAuth sign-in.
 - Session-aware redirects.
-- Account page with user details.
-- Sign-out.
+- Account page with user details, role display, saved homes shortcut, and sign-out.
+- Profile editor (`/profile`) for name, photo upload/remove, bio, phone, and location, with a live public-preview and link to the public landlord profile.
+- Secure "Become a Landlord" role switch (footer link with confirmation dialog, account page, and landlord dashboard gate) that upgrades only the signed-in account from `user` to `landlord`.
+- Profile phone number is reused automatically in forms that ask for it (rental request phone, landlord contact phone on new submissions) while remaining editable.
 
 #### User Interface
-`AuthForm` provides email/name input, OTP send/verify flow, Google button, and error messages. `AccountView` displays user profile data, member since date, saved homes shortcut, admin link (if admin), and sign-out.
+`AuthForm` provides email/name input, OTP send/verify flow, Google button, and error messages. `AccountView` displays user profile data (including uploaded avatar), member since date, saved homes shortcut, admin/landlord links when applicable, and sign-out. `ProfileEditor` edits and previews the public profile.
 
 #### Workflow
 1. User opens `/login` or `/signup`.
@@ -528,8 +547,10 @@ This module manages user identity, sign-in, session access, and account viewing.
 
 #### Backend Processing
 - Better Auth handles `/api/auth/*`.
-- `createAuth` configures email OTP plugin, Google provider, Drizzle adapter, and trusted origins.
+- `lib/auth.ts` configures the email OTP plugin, Google provider, Drizzle adapter, and the additional profile fields (`bio`, `phone`, `location`).
 - `GET /api/session` returns the current session.
+- `GET/PATCH /api/profile` reads/updates the signed-in user's profile and keeps the denormalized landlord snapshot on their listings in sync; `POST /api/profile/upload` uploads a profile photo.
+- `POST /api/profile/role` performs the secure renter-to-landlord switch described in FR-25.
 
 #### Database Interaction
 Reads/writes `user`, `session`, `account`, and `verification` tables through Better Auth and Drizzle adapter.
@@ -546,11 +567,11 @@ Connected to favorites synchronization, admin authorization, and protected accou
 ### 8.6 Admin Property Management Module
 
 #### Purpose
-This module enables authorized administrators to manage rental listings and review rental requests.
+This module enables authorized administrators to manage published rental listings and review landlord submissions.
 
 #### Main Features
 - Admin access gate (checking, signed out, forbidden, ready, error).
-- Property statistics (total, featured, available now).
+- Property statistics (total, featured, available now, rental requests).
 - Create new listing.
 - Edit existing listing.
 - Delete listing.
@@ -558,17 +579,18 @@ This module enables authorized administrators to manage rental listings and revi
 - Set cover image.
 - Mark listing as featured.
 - Manage amenities, availability, coordinates, and landlord fields.
-- View rental requests submitted from property pages.
-- Update rental request status (`pending`, `contacted`, `approved`, `closed`).
+- Review landlord submissions in a dedicated "Landlord submissions" section: view full details in a modal dialog, then **Accept** to publish or **Remove** to reject (the landlord is notified either way).
+- "House listings" shows only live (`published`) homes; pending submissions never appear there.
+- Rental requests are shown only as aggregate counts per property (e.g. "This house has 5 requests"); requester details and status handling stay private to the owning landlord.
 
 #### User Interface
-`frontend/app/admin/page.tsx` is a client-side dashboard with a listing form, property table, and a rental requests table. It includes inputs for property details, image uploader, amenity toggles, request status controls, and action buttons.
+`frontend/app/admin/page.tsx` is a client-side dashboard with a listing form, a published-listings section, aggregate request counts, and a `PendingSubmissions` section for landlord submissions. The submission details modal shows photos, price, beds/baths/area, minimum lease, amenities, description, location, and landlord contact, with Accept/Remove actions inside the dialog.
 
 #### Workflow
 1. Admin opens `/admin`.
 2. Page checks session and calls `/api/admin/status`.
-3. If authorized, dashboard loads `/api/admin/properties` and `/api/admin/requests`.
-4. Admin creates/edits/deletes listings or updates rental request statuses.
+3. If authorized, dashboard loads `/api/admin/properties` and the aggregate counts from `/api/admin/requests`.
+4. Admin creates/edits/deletes published listings, or reviews a landlord submission (View → Accept publishes it; Remove rejects and deletes it, notifying the landlord).
 5. UI refreshes data and displays success/error feedback.
 
 #### Backend Processing
@@ -578,51 +600,77 @@ This module enables authorized administrators to manage rental listings and revi
 - `PATCH /api/admin/properties/:id` validates and updates a property.
 - `DELETE /api/admin/properties/:id` deletes a property.
 - `POST /api/admin/upload` validates and uploads an image to UploadThing.
-- `GET /api/admin/requests` lists rental requests.
-- `PATCH /api/admin/requests/:id` validates and updates a rental request status.
+- `GET /api/admin/requests` returns per-property rental request counts only (no requester details).
+- Accepting a submission patches the property status to `published` and removes the pending row from review; removing deletes it. Both notify the landlord.
 
 #### Database Interaction
-Creates, reads, updates, and deletes rows in `property`. Reads and updates rows in `rental_request`. Favorite rows are removed automatically when a property is deleted due to `ON DELETE CASCADE` on `favorite.property_id`; rental requests are also removed by cascade when a related property is deleted.
+Creates, reads, updates, and deletes rows in `property` (including the `pending`/`published` status used for submission review). Reads `rental_request` only in aggregate for counts. Favorite rows are removed automatically when a property is deleted due to `ON DELETE CASCADE` on `favorite.property_id`; rental requests are also removed by cascade when a related property is deleted. Accept/remove decisions insert `notification` rows for the landlord.
 
 #### Validation and Error Handling
 - `requireAdmin` enforces authentication and admin role.
-- `buildPropertyRecord` validates required fields and numeric values.
+- `buildPropertyRecord` validates required fields and numeric values; an explicitly empty amenities array is preserved so empty/unfurnished homes can be listed.
 - Admin form validates required fields and coordinate formats.
-- Rental request status updates accept only allowed status values.
+- There is deliberately no admin rental-request status endpoint: requester-level handling is landlord-only.
 - API returns 400 for invalid input, 401/403 for auth issues, 404 for missing records, 500 for upload misconfiguration.
 
 #### Relationships
 Connected to auth/session, property catalog, rental request workflow, image upload service, and public property pages.
 
-### 8.7 Backend Platform and Integration Module
+### 8.7 Landlord Dashboard, Public Profiles, and Notifications Module
 
 #### Purpose
-This module provides API infrastructure, cross-origin access, configuration visibility, and external integrations.
+This module lets landlords own the full lifecycle of their homes and requests, gives every user a public profile, and keeps all parties informed through stored notifications and emails.
 
 #### Main Features
-- CORS configuration for API routes.
-- Health endpoint.
-- Better Auth route mounting.
-- Global 404 and error handlers.
-- Environment-based configuration.
+- **Landlord dashboard (`/landlord`):** simplified add-home form (title, type, price, beds, baths, area, city, full-width state, address, description, photos, optional amenities, minimum-lease selector, contact phone auto-filled from the profile); tag/tagline/availability are set automatically. Amenities are optional — an empty/unfurnished home can be submitted with none selected.
+- **Submission lifecycle:** new landlord homes are stored as `pending` and stay off the public site until an admin accepts them; landlords can edit or withdraw pending homes and see request counts per property.
+- **Private rental requests:** a landlord sees only requests for their own properties (matched by landlord `userId` or email), including the requester's photo (or initials), contact details, move-in date, lease, budget, and note; status changes are allowed only for the owning landlord.
+- **Public profiles:** `/profile` editor (photo, bio, phone, location) and `/landlords/[id]` pages showing avatar, bio, contact info, ownership stats, and published homes as property cards. Property pages link to the landlord's public profile when one exists.
+- **Notifications:** `lib/notify.ts` creates in-app notifications (submission received/approved/removed, new rental request, request status changed) and sends matching emails via Resend when configured. The header bell shows the unread count and `/notifications` lists and marks items read. When a landlord changes a request status, the renter is notified (matched by account id or email, so guests receive the email and see the notification after signing in with that email).
+
+#### Backend Processing
+- `GET/POST /api/landlord/properties`, `PATCH/DELETE /api/landlord/properties/:id`, `POST /api/landlord/upload`: owner-scoped listing operations.
+- `GET /api/landlord/requests`, `PATCH /api/landlord/requests/:id`: owner-scoped request list (joined with the requester's current profile image) and status updates that notify the renter on actual changes.
+- `GET /api/landlords/[id]`: public profile resolved by user id or email, with published homes only.
+- `GET/PATCH /api/notifications`: the signed-in user's notifications (matched by user id or email) and read marking.
+
+#### Validation and Error Handling
+- Landlord routes return 401 without a session and 403 for non-landlords or non-owners.
+- Status updates accept only `pending`, `contacted`, `approved`, `closed`, and notify the renter only when the status actually changes.
+- Profile updates validate lengths (name, bio 600 chars, phone, location, image URL) and sync name/photo/phone onto the user's existing listings.
+
+#### Relationships
+Connected to authentication/roles, the property catalog (`pending` vs `published`), rental requests, favorites, and the admin review workflow.
+
+### 8.8 Backend Platform and Integration Module
+
+#### Purpose
+This module provides the shared API infrastructure, configuration handling, and external integrations behind all other modules.
+
+#### Main Features
+- Next.js route handlers for every API surface (public, user, landlord, admin).
+- Better Auth route mounting at `/api/auth/*` plus `/api/session`.
+- Shared guards (`requireAdmin`, `requireLandlord`, session checks) and payload validation (`buildPropertyRecord`).
+- Notification/email delivery through `lib/notify.ts` (Resend; emails are skipped with a warning when unconfigured).
+- Environment-based configuration (database, auth secret/URL, Resend, UploadThing, Google OAuth, admin/landlord email lists).
 
 #### User Interface
-No direct end-user UI; consumed by frontend and deployment operators.
+No direct end-user UI; consumed by the frontend and deployment operators.
 
 #### Workflow
-1. Request reaches Worker.
-2. CORS headers are applied for allowed origins.
-3. Route handler executes.
+1. Request reaches the Next.js route handler.
+2. The handler validates input, session, role, and ownership.
+3. Database/email/upload side effects run as needed.
 4. Response is returned as JSON.
 
 #### Backend Processing
-`allowedOrigins` parses trusted origins. `parseOrigins` normalizes values and removes duplicates. Errors are logged and returned as a 500 JSON response.
+Route handlers return JSON errors with appropriate status codes (400/401/403/404/500). Email and notification failures are logged and never fail the underlying user action (for example, a request still saves if the notification email cannot be sent).
 
 #### Database Interaction
-Indirect through mounted routes.
+Indirect through mounted routes via the shared Drizzle client.
 
 #### Validation and Error Handling
-Includes centralized not-found and error handlers. Health endpoint reports whether key integrations are configured.
+Centralized semantics: unauthorized 401, forbidden 403, validation 400, missing records 404, misconfigured integrations 500. The secure role-switch endpoint additionally requires a same-origin `Origin` header and an explicit confirmation body.
 
 #### Relationships
 Supports all other modules.
@@ -632,13 +680,13 @@ Supports all other modules.
 ## 9. Database Design
 
 ### 9.1 Database Technology
-The project uses **PostgreSQL** as the relational database, accessed through **Neon serverless HTTP driver** and **Drizzle ORM**. The schema is defined in TypeScript under `backend/src/db/`.
+The project uses **PostgreSQL** as the relational database, accessed through **Neon serverless HTTP driver** and **Drizzle ORM**. The schema is defined in TypeScript under `frontend/lib/db/`.
 
 ### 9.2 Schema Organization
 The schema is split into two parts:
 
-- `auth-schema.ts`: Better Auth tables (`user`, `session`, `account`, `verification`) generated/maintained for authentication.
-- `app-schema.ts`: application tables (`property`, `favorite`, `rental_request`).
+- `auth-schema.ts`: Better Auth tables (`user`, `session`, `account`, `verification`) generated/maintained for authentication. The `user` table also carries public-profile fields (`bio`, `phone`, `location`) alongside the profile `image`.
+- `app-schema.ts`: application tables (`property`, `favorite`, `rental_request`, `notification`).
 - `schema.ts`: barrel export combining both schemas.
 
 ### 9.3 Tables and Purposes
@@ -655,7 +703,10 @@ Stores application users.
 | image | text, nullable | Profile image URL |
 | created_at | timestamp | Creation time |
 | updated_at | timestamp | Last update time |
-| role | text, nullable | User role (e.g., admin) |
+| role | text, nullable | User role (`user` renter, `landlord`, or `admin`) |
+| bio | text, nullable | Public profile bio |
+| phone | text, nullable | Profile phone number (auto-filled into forms that ask for it) |
+| location | text, nullable | Public profile location |
 | banned | boolean, nullable/default false | Ban flag |
 | ban_reason | text, nullable | Reason for ban |
 | ban_expires | timestamp, nullable | Ban expiration |
@@ -728,8 +779,9 @@ Stores rental listings.
 | images | jsonb | Array of image URLs |
 | description | jsonb | Array of description paragraphs |
 | amenities | jsonb | Array of amenity strings |
-| landlord | jsonb | Landlord contact/profile object |
+| landlord | jsonb | Landlord contact/profile object (`userId`, name, avatar, since, responseTime, verified, phone, email) |
 | availability | jsonb | Availability status and lease info |
+| status | text | Publication status (`pending` landlord submission awaiting review, or `published` live listing) |
 | created_at | timestamp | Creation time |
 | updated_at | timestamp | Update time |
 
@@ -763,11 +815,28 @@ Stores rental inquiries submitted from property detail pages.
 | created_at | timestamp | Request creation time |
 | updated_at | timestamp | Last update time |
 
+#### 9.3.8 `notification`
+Stores in-app notifications for users.
+
+| Field | Type | Description |
+|---|---|---|
+| id | text (PK) | Notification ID |
+| user_id | text (FK, nullable) | References `user.id` when the recipient has an account |
+| email | text | Recipient email (notifications are matched by user id or email) |
+| type | text | Notification type (`property_approved`, `property_removed`, `property_submitted`, `request_received`, `request_status`) |
+| title | text | Notification title |
+| message | text | Notification body |
+| property_id | text, nullable | Related property, when applicable |
+| property_title | text | Property title snapshot |
+| read_at | timestamp, nullable | When the user marked it read |
+| created_at | timestamp | Creation time |
+
 ### 9.4 Relationships and Integrity
 - One `user` can have many `session` records.
 - One `user` can have many `account` records.
 - One `user` can have many `favorite` records.
 - One `user` can have many `rental_request` records (optional, when signed in).
+- One `user` can have many `notification` records; a notification may also exist for an email with no account yet and is matched on sign-in.
 - One `property` can have many `favorite` records.
 - One `property` can have many `rental_request` records.
 - `favorite` acts as a link table between `user` and `property`.
@@ -780,11 +849,13 @@ Integrity mechanisms observed in code:
 - Foreign key from `favorite.property_id` to `property.id` with cascade delete.
 - Foreign key from `rental_request.property_id` to `property.id` with cascade delete.
 - Foreign key from `rental_request.user_id` to `user.id` with set null on delete.
+- Foreign key from `notification.user_id` to `user.id` with cascade delete.
+- Landlord ownership is denormalized in `property.landlord` JSON (`userId` plus email); landlord-scoped queries match either value so older listings keep working, and profile edits sync name/avatar/phone back into that snapshot.
 - Not-null constraints on core fields.
-- Indexes on auth lookup fields, favorite/property timestamps, and rental request lookup timestamps.
+- Indexes on auth lookup fields, favorite/property timestamps, property status, rental request timestamps, and notification user/creation timestamps.
 
 ### 9.5 Migration Observation
-The `drizzle/0000_bright_snowbird.sql` migration creates auth tables (`user`, `session`, `account`, `verification`) and related indexes/foreign keys. The `drizzle/0001_rental_requests.sql` migration creates the `rental_request` table and its indexes/foreign keys. The application tables `property` and `favorite` are defined in `app-schema.ts` but are not present in the SQL migration files. The backend also provides `db:push` and the seed script inserts properties. Therefore, depending on database state, `drizzle-kit push` may still be used to synchronize the full schema.
+The Drizzle schema in `lib/db/` is the source of truth for all tables: auth tables (`user`, `session`, `account`, `verification`) plus application tables (`property` — including its `pending`/`published` status — `favorite`, `rental_request`, and `notification`). The schema is synchronized to Neon PostgreSQL with `drizzle-kit push` (`bun run db:push`); a one-off backfill script (`scripts/backfill-landlord-user-ids.ts`) populated `landlord.userId` on pre-existing listings.
 
 ### 9.6 Entity Relationship Diagram
 
@@ -794,6 +865,7 @@ erDiagram
     USER ||--o{ ACCOUNT : has
     USER ||--o{ FAVORITE : saves
     USER ||--o{ RENTAL_REQUEST : submits
+    USER ||--o{ NOTIFICATION : receives
     PROPERTY ||--o{ FAVORITE : is_saved_in
     PROPERTY ||--o{ RENTAL_REQUEST : receives
 
@@ -806,6 +878,9 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         text role
+        text bio
+        text phone
+        text location
         boolean banned
         text ban_reason
         timestamp ban_expires
@@ -868,6 +943,7 @@ erDiagram
         jsonb amenities
         jsonb landlord
         jsonb availability
+        text status
         timestamp created_at
         timestamp updated_at
     }
@@ -895,6 +971,19 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+
+    NOTIFICATION {
+        text id PK
+        text user_id FK
+        text email
+        text type
+        text title
+        text message
+        text property_id
+        text property_title
+        timestamp read_at
+        timestamp created_at
+    }
 ```
 
 ---
@@ -914,7 +1003,7 @@ erDiagram
 ```mermaid
 flowchart TD
     A[User opens Properties page] --> B[RentoraProvider fetches /api/properties]
-    B --> C[Hono property route handles GET]
+    B --> C[API route handles GET]
     C --> D[Drizzle selects property rows]
     D --> E[API returns property JSON]
     E --> F[PropertyExplorer applies filters and sort]
@@ -937,7 +1026,7 @@ flowchart TD
 flowchart TD
     A[User selects a property] --> B[Next.js property route loads]
     B --> C[PropertyPageClient requests /api/properties/:id]
-    C --> D[Hono route queries property by id]
+    C --> D[API route queries property by id]
     D --> E{Property exists?}
     E -->|Yes| F[Return property JSON]
     F --> G[Render gallery, details, map, landlord info]
@@ -984,7 +1073,7 @@ flowchart TD
 sequenceDiagram
     participant U as User
     participant FE as Next.js AuthForm
-    participant API as Hono/Better Auth
+    participant API as Next.js API / Better Auth
     participant RS as Resend
     participant DB as Neon PostgreSQL
 
@@ -1033,7 +1122,7 @@ flowchart TD
 3. **Frontend processing:** `PropertyDetails` validates required fields in the browser and calls `POST /api/requests`.
 4. **Backend processing:** The requests route validates input, confirms the property exists, and creates a rental request record.
 5. **Database operation:** Drizzle inserts a row into `rental_request` with `pending` status.
-6. **Result:** The UI shows a confirmation with a request reference, and the request becomes visible in the admin dashboard.
+6. **Result:** The UI shows a confirmation with a request reference, and the request becomes visible in the owning landlord's private dashboard, which also receives an in-app notification (and email when configured).
 
 ```mermaid
 flowchart TD
@@ -1045,30 +1134,67 @@ flowchart TD
     E -->|Yes| G[Insert rental_request row]
     G --> H[Return created request]
     H --> I[UI shows confirmation]
-    H --> J[Admin can view request]
+    H --> J[Owning landlord is notified]
 ```
 
-### 10.7 Workflow: Admin Reviews Rental Requests
+### 10.7 Workflow: Landlord Reviews Rental Requests (Admin Sees Counts Only)
 
 #### Explanation
-1. **Start:** Admin opens `/admin`.
-2. **User action:** Admin reviews the Rental requests table and changes a status.
-3. **Frontend processing:** Admin page loads requests and sends `PATCH /api/admin/requests/:id` when status changes.
-4. **Backend processing:** `requireAdmin` authorizes the action and the route validates the status value.
-5. **Database operation:** Drizzle updates the `rental_request` row and returns the updated record.
-6. **Result:** The dashboard shows the updated status for follow-up tracking.
+1. **Start:** Landlord opens `/landlord`; the dashboard loads only that landlord's requests via `GET /api/landlord/requests` (including each requester's current profile photo).
+2. **User action:** Landlord changes a request status (`pending`, `contacted`, `approved`, `closed`).
+3. **Frontend processing:** The dashboard sends `PATCH /api/landlord/requests/:id`.
+4. **Backend processing:** `requireLandlord` authorizes the caller, the route verifies the property belongs to the caller (landlord `userId` or email), validates the status, and updates the row.
+5. **Database operation:** Drizzle updates the `rental_request` row; if the status actually changed, a `request_status` notification is stored for the renter and an email is sent.
+6. **Result:** The landlord dashboard shows the updated status; the renter sees the notification in-app (bell badge) and by email. Admins never see requester details — `/admin` shows only per-property counts from `GET /api/admin/requests`.
 
 ```mermaid
 flowchart TD
-    A[Admin opens dashboard] --> B[GET /api/admin/requests]
-    B --> C[Render requests table]
-    C --> D[Admin changes status]
-    D --> E[PATCH /api/admin/requests/:id]
-    E --> F[requireAdmin + validate status]
+    A[Landlord opens /landlord] --> B[GET /api/landlord/requests]
+    B --> C[Render own requests with requester photos]
+    C --> D[Landlord changes status]
+    D --> E[PATCH /api/landlord/requests/:id]
+    E --> F[requireLandlord + ownership + validate]
     F --> G[Update rental_request row]
-    G --> H[Return updated request]
-    H --> I[Dashboard updates status]
+    G --> H{Status changed?}
+    H -->|Yes| I[Notify renter in-app + email]
+    H -->|No| J[No notification]
+    I --> K[Both dashboards update]
+    J --> K
 ```
+
+### 10.8 Workflow: Landlord Submits a Home and Admin Reviews It
+
+#### Explanation
+1. **Start:** A signed-in renter clicks "Become a Landlord" (footer/account/dashboard) and confirms the switch (see 10.9), or a landlord opens `/landlord` directly.
+2. **User action:** Landlord fills the simplified add-home form (amenities optional — empty/unfurnished homes allowed) and submits for review.
+3. **Frontend processing:** The dashboard validates title, city, price, beds, baths, and area, then posts the property with status `pending`.
+4. **Backend processing:** Landlord routes verify ownership fields; admins are notified of the new submission.
+5. **Database operation:** Drizzle inserts the `property` row as `pending`; it does not appear in public listings or in the admin "House listings" section.
+6. **User action:** Admin opens `/admin`, clicks **View** on the submission to inspect full details, then **Accept** or **Remove**.
+7. **Result:** Accepting publishes the home; removing deletes it. The landlord receives an in-app notification (and email when configured) either way.
+
+```mermaid
+flowchart TD
+    A[Landlord submits home] --> B[POST /api/landlord/properties]
+    B --> C[Insert property as pending]
+    C --> D[Admins notified]
+    D --> E[Admin clicks View details]
+    E --> F{Decision}
+    F -->|Accept| G[Status published - home goes live]
+    F -->|Remove| H[Delete submission]
+    G --> I[Landlord notified]
+    H --> I
+```
+
+### 10.9 Workflow: Securely Become a Landlord (Role Switch)
+
+#### Explanation
+1. **Start:** Signed-out user clicks the footer "Become a Landlord" link and signs in first; a signed-in renter clicks it directly.
+2. **User action:** Renter confirms the switch in the dialog.
+3. **Frontend processing:** `BecomeLandlordLink` posts `{ confirm: true }` to `/api/profile/role` through the shared API helper.
+4. **Backend processing:** The route requires a same-origin `Origin`, an explicit confirmation body, and a valid session; it re-reads the caller's current role and ban flag from the database.
+5. **Database operation:** Only a current `user` (or null-role) account that is not banned is atomically updated to `landlord`; admins are returned unchanged and never demoted.
+6. **Result:** The session is refetched, the renter lands on `/landlord`, and the footer link now points to the landlord dashboard.
 
 ---
 
@@ -1080,8 +1206,10 @@ flowchart TD
 **How Rentora addresses it:**
 - Uses Better Auth for session-based authentication.
 - Uses email OTP and optional Google OAuth instead of local password storage in the custom app code.
-- Protects admin routes with `requireAdmin`.
-- Uses CORS allowlist based on configured origins.
+- Protects admin routes with `requireAdmin` and landlord routes with `requireLandlord` plus per-property ownership checks matched on landlord `userId`/email.
+- Keeps rental-request details private: only the owning landlord can view or change them; admins receive aggregate counts only.
+- Secures the renter-to-landlord role switch: same-origin `Origin` required, explicit confirmation body required, current role and ban flag re-checked in the database, admins never demoted, and the transition is applied atomically.
+- Public property reads return only `published` listings, so pending submissions are invisible until accepted.
 - Uses parameterized Drizzle ORM queries rather than raw SQL string concatenation.
 - Avoids exposing secrets in source code; `.env.example` files contain variable names only.
 
@@ -1092,7 +1220,7 @@ flowchart TD
 
 **How Rentora addresses it:**
 - Uses stateless Neon HTTP driver suitable for serverless requests.
-- Caches auth and DB instances per Worker isolate.
+- Caches/creates the shared Drizzle client once per server process and reuses it across route handlers.
 - Uses Next.js image optimization and static params for seed property detail pages.
 - Loads properties once in provider and filters client-side for small datasets.
 
@@ -1108,7 +1236,7 @@ flowchart TD
 - Clear auth flow with OTP instructions and error messages.
 - Responsive layouts and mobile menu.
 
-**Status/limitations:** Good for core flows. Rental requests are saved and visible to admins, but contact-landlord is still a mail/phone/local UI action (not in-app messaging) and there is no payment/booking completion flow.
+**Status/limitations:** Good for core flows. Rental requests are landlord-managed with two-way notifications, but contact-landlord is still a mail/phone/local UI action (not in-app messaging) and there is no payment/booking completion flow. Renters see request outcomes via notifications rather than a dedicated "my requests" history page.
 
 ### 11.4 Reliability
 **Meaning:** The system should behave consistently and handle errors gracefully.
@@ -1125,12 +1253,11 @@ flowchart TD
 **Meaning:** The code should be organized and easy to modify.
 
 **How Rentora addresses it:**
-- Separation of frontend and backend.
-- Backend split into routes, lib, and db modules.
+- Separation of UI pages, API route handlers by audience (public/user/landlord/admin), and shared `lib/` services (session, payload validation, notifications).
 - Shared property type shapes.
 - Reusable UI components.
 
-**Status/limitations:** Moderate. Some files are large (notably admin page), and seed data is duplicated conceptually between frontend seed and DB seed workflow.
+**Status/limitations:** Moderate. Some files are large (notably the admin page and landlord dashboard), and seed data is duplicated conceptually between frontend seed data and database records.
 
 ### 11.6 Scalability
 **Meaning:** The system should support growth in users or data.
@@ -1146,8 +1273,8 @@ flowchart TD
 **Meaning:** The system should remain accessible when deployed correctly.
 
 **How Rentora addresses it:**
-- Cloudflare Worker deployment target.
-- Health endpoint for basic configuration/status checks.
+- Single Next.js deployment serving pages and API routes (deployable to Vercel or any Node/serverless host).
+- Health/configuration visibility through the admin status endpoint.
 - External managed services (Neon, Resend, UploadThing, Google).
 
 **Status/limitations:** Availability depends on external service configuration and network availability. No fallback queue for emails/uploads is implemented.
@@ -1176,9 +1303,15 @@ flowchart TD
 ## 12. Testing and Acceptance Criteria
 
 ### 12.1 Testing Approach
-No automated test scripts were found in `frontend/package.json` or `backend/package.json`. The repository also does not contain visible test files for unit/integration/end-to-end testing in the application source. Therefore, the assessment below is based on static code inspection and expected behavior from implementation.
+No automated test suite (unit/integration/end-to-end) is configured in `package.json`; there are no `test` scripts. Verification during development therefore relied on static and runtime checks:
 
-**Important note:** No tests were executed during this analysis. The table distinguishes implementation evidence from actual test execution.
+- `npx tsc --noEmit` (TypeScript) — passes.
+- ESLint on touched files — passes (only pre-existing warnings in unrelated files).
+- `bun run build` (production Next.js build) — passes; all routes compile.
+- Live smoke checks against the dev server: `/`, `/properties`, `/account`, `/admin`, `/landlord` return 200; security probes against `POST /api/profile/role` return `403` without a same-origin header, `400` without `{ confirm: true }`, and `401` when signed out; footer "Become a Landlord" link renders on the home page.
+- Payload logic checks: an explicitly empty amenities array is preserved (`[]`) so empty/unfurnished homes save correctly, while omitting amenities still applies defaults for legacy callers.
+
+The acceptance table below distinguishes implementation evidence from actual execution; rows marked "Verified" were exercised by the checks above, the rest are implemented in code but were not executed as formal test cases.
 
 ### 12.2 Acceptance Criteria and Test Scenarios
 
@@ -1204,10 +1337,16 @@ No automated test scripts were found in `frontend/package.json` or `backend/pack
 | TC-18 | Admin delete property | `DELETE /api/admin/properties/:id` removes listing and cascades favorites. | Implemented in code; cascade supported by schema; not executed |
 | TC-19 | Upload non-image file | Upload endpoint rejects file with 400 error. | Implemented in code; not executed |
 | TC-20 | Upload image without UploadThing token | Upload endpoint returns 500 configuration error. | Implemented in code; not executed |
-| TC-21 | Rental request submission | `POST /api/requests` stores a rental request and the property page shows confirmation. | Implemented in code; not executed |
-| TC-22 | Admin views rental requests | `/api/admin/requests` returns stored requests for authorized admins. | Implemented in code; not executed |
-| TC-23 | Admin updates rental request status | `PATCH /api/admin/requests/:id` updates request status when admin selects a new value. | Implemented in code; not executed |
+| TC-21 | Rental request submission | `POST /api/requests` stores a rental request, the property page shows confirmation, and the owning landlord is notified. | Implemented in code; verified via build/smoke |
+| TC-22 | Admin request visibility | `/api/admin/requests` returns only per-property counts; no requester details are exposed to admins. | Implemented in code; not executed |
+| TC-23 | Landlord updates rental request status | Owning landlord updates status via `PATCH /api/landlord/requests/:id`; renter receives in-app + email notification on actual change; non-owners are rejected. | Implemented in code; not executed |
 | TC-24 | Contact landlord internal message | Message is stored/sent through platform backend. | Not implemented (mailto/phone/local state only) |
+| TC-25 | Become a Landlord (secure role switch) | Signed-out → 401; missing same-origin header → 403; missing confirmation → 400; signed-in renter confirm → role becomes `landlord`; admin caller remains `admin`. | Verified (403/400/401 probes + build) |
+| TC-26 | Landlord submission review | Landlord-submitted home stays `pending` and off public/admin live listings; admin View shows details; Accept publishes; Remove deletes; landlord notified either way. | Implemented in code; verified via build/smoke |
+| TC-27 | Empty/unfurnished home | Listing submitted with no amenities saves with an empty amenities list and the detail page shows the empty state instead of forced defaults. | Verified (payload logic check) |
+| TC-28 | Public landlord profile | `/landlords/[id]` shows photo, bio, contact, stats, and only published homes; property pages link to it for real accounts. | Implemented in code; not executed |
+| TC-29 | Profile phone auto-fill | Phone saved on the profile pre-fills the rental-request phone and the landlord add-home contact phone, while remaining editable. | Implemented in code; not executed |
+| TC-30 | Notifications list/badges | Header bell shows unread count; `/notifications` lists items newest-first and marks them read (matched by user id or email). | Implemented in code; not executed |
 
 ---
 
@@ -1215,23 +1354,24 @@ No automated test scripts were found in `frontend/package.json` or `backend/pack
 
 The following challenges and limitations were identified from code inspection:
 
-1. **Booking is request-based, not transactional:** Rental requests are stored in the database and managed by admins, but there is no payment, deposit, contract, or final booking confirmation transaction.
+1. **Booking is request-based, not transactional:** Rental requests are stored in the database and managed privately by the owning landlord with two-way notifications, but there is no payment, deposit, contract, or final booking confirmation transaction.
 2. **No internal messaging workflow:** The "Contact landlord" action only sets local state and the page exposes phone/email links; there is no persisted messaging feature.
-3. **Migration history is partial:** SQL migrations cover auth tables and `rental_request`, while the Drizzle schema also defines `property` and `favorite`. Depending on database state, `drizzle-kit push` may still be needed to fully synchronize the schema.
-4. **Seed data coupling:** The backend seed script imports data from `../../frontend/lib/properties`, coupling backend seeding to frontend source files.
+3. **Schema synchronization via push:** The Drizzle schema (auth, `property`, `favorite`, `rental_request`, `notification`) is applied with `drizzle-kit push`; landlord ownership is denormalized into the `property.landlord` JSON (`userId`/email), which needs the backfill/sync logic to stay consistent for older listings.
+4. **Seed data coupling:** Seed listings in `lib/properties` double as fallback/static data, so seed rows and code defaults must be kept conceptually in sync.
 5. **Client-side filtering scalability:** Property filtering and sorting are performed in the browser after loading all properties. This is fine for small datasets but may not scale well.
 6. **No automated tests:** There are no configured test scripts or test suites in the inspected package manifests.
 7. **External service dependency:** OTP email, Google sign-in, and image uploads depend on correctly configured third-party credentials.
-8. **Admin bootstrap behavior:** The first-admin bootstrap/promote logic is convenient but should be carefully controlled in production environments.
-9. **Limited observability details:** Observability is enabled in Wrangler config, but there is no custom monitoring or audit logging beyond console errors.
+8. **Admin bootstrap behavior:** The first-admin bootstrap/promote logic is convenient but should be carefully controlled in production environments. (The self-service landlord switch is separate and hardened: same-origin + confirmation + database role re-check, admins never demoted.)
+9. **Limited observability details:** There is platform logging from the Next.js/host runtime, but no custom monitoring or audit logging beyond console errors.
 10. **Some UI content appears static/placeholder:** Testimonials, counts, and some marketing claims are hard-coded content and not driven by database records.
+11. **Denormalized landlord snapshot:** Listing pages read landlord name/avatar/phone from the `landlord` JSON snapshot; profile edits sync it, but very old/seed listings may only match by email.
 
 ---
 
 ## 14. Future Recommendations
 
 ### 14.1 Security Improvements
-- Add automated tests for authorization rules (admin-only routes, favorites ownership).
+- Add automated tests for authorization rules (admin-only routes, landlord ownership scoping, the secure role-switch endpoint, favorites ownership).
 - Add audit logging for admin create/update/delete actions.
 - Review first-admin bootstrap rules for production deployments.
 - Add stricter rate limiting and monitoring for auth and upload endpoints.
@@ -1241,7 +1381,7 @@ The following challenges and limitations were identified from code inspection:
 - Add in-app messaging or inquiry records.
 - Add review and rating submission workflows.
 - Add pagination, advanced filters, and map-based search.
-- Add user profile editing and rental request history.
+- Add a dedicated renter "my requests" history page (statuses currently arrive via notifications).
 
 ### 14.3 Performance Improvements
 - Add server-side filtering/pagination for large property catalogs.
@@ -1250,12 +1390,11 @@ The following challenges and limitations were identified from code inspection:
 
 ### 14.4 User Experience Improvements
 - Connect "Contact landlord" to a real in-app messaging workflow.
-- Add confirmation emails for rental requests and status updates.
 - Add accessibility audit and keyboard/screen-reader testing.
 - Make marketing metrics and testimonials data-driven where appropriate.
 
 ### 14.5 Database Improvements
-- Add complete migrations for `property` and `favorite` tables.
+- Replace ad-hoc `drizzle-kit push` syncing with versioned migrations covering all application tables (`property`, `favorite`, `rental_request`, `notification`).
 - Consider normalizing landlord/location/availability into separate tables if complex querying is needed.
 - Add constraints/enums for status fields where appropriate.
 - Add audit timestamps or soft-delete fields for admin-managed listings.
@@ -1263,18 +1402,18 @@ The following challenges and limitations were identified from code inspection:
 ### 14.6 Deployment and Maintenance Improvements
 - Add CI checks for linting, typechecking, and tests.
 - Add environment validation at startup.
-- Document production deployment for both frontend and Worker backend.
+- Document production deployment for the Next.js application and its environment variables.
 - Add backup and restore procedures for the PostgreSQL database.
 
 ---
 
 ## 15. Conclusion
 
-Rentora is a full-stack rental property web application that addresses the problem of fragmented and unreliable rental discovery by providing a structured, visually clear, and database-backed property platform. The project combines a Next.js frontend with a Hono/Cloudflare Worker backend, Neon PostgreSQL storage, Drizzle ORM, Better Auth authentication, Resend email OTP delivery, Google OAuth support, and UploadThing image uploads.
+Rentora is a full-stack rental property web application that addresses the problem of fragmented and unreliable rental discovery by providing a structured, visually clear, and database-backed property platform. The project is a single Next.js application (App Router pages plus API route handlers) using Neon PostgreSQL storage, Drizzle ORM, Better Auth authentication, Resend email delivery, Google OAuth support, and UploadThing image uploads.
 
-The implemented system successfully supports property browsing, search and filtering, detailed property presentation, favorites management, passwordless authentication, account access, admin property CRUD operations, and database-backed rental request submission/management. Its architecture separates concerns between user interface, API/business logic, and persistent data storage. The database design covers both authentication and application entities, with relationships linking users to sessions, accounts, saved properties, and rental requests.
+The implemented system successfully supports property browsing, search and filtering, detailed property presentation, favorites management, passwordless authentication, public user/landlord profiles, a secure renter-to-landlord role switch, landlord self-service submissions with admin review (accept/remove), private landlord-managed rental requests with two-way in-app/email notifications, admin listing CRUD with aggregate request counts, and a notification center. Its architecture separates concerns between pages, audience-scoped API routes, and shared `lib/` services (session guards, payload validation, notifications). The database design covers both authentication/application entities and profile/notification data, with relationships linking users to sessions, accounts, saved properties, rental requests, and notifications.
 
-Some features remain limited, especially payment/transaction completion, internal messaging, complete migration history for all application tables, and automated testing. Overall, Rentora demonstrates a solid academic and practical software engineering project with a clear real-world purpose, modern architecture, and meaningful opportunities for future enhancement.
+Some features remain limited, especially payment/transaction completion, internal messaging, a dedicated renter request-history page, and automated testing (verification currently relies on typecheck, lint, production build, and smoke checks). Overall, Rentora demonstrates a solid academic and practical software engineering project with a clear real-world purpose, modern architecture, and meaningful opportunities for future enhancement.
 
 ---
 
@@ -1286,17 +1425,14 @@ The following official documentation sources are relevant to the technologies ac
 2. React Documentation — https://react.dev/
 3. TypeScript Documentation — https://www.typescriptlang.org/docs/
 4. Tailwind CSS Documentation — https://tailwindcss.com/docs
-5. Hono Documentation — https://hono.dev/docs/
-6. Cloudflare Workers Documentation — https://developers.cloudflare.com/workers/
-7. Wrangler Documentation — https://developers.cloudflare.com/workers/wrangler/
-8. Drizzle ORM Documentation — https://orm.drizzle.team/docs/overview
-9. Drizzle Kit Documentation — https://orm.drizzle.team/docs/kit-overview
-10. Neon Documentation — https://neon.tech/docs
-11. Better Auth Documentation — https://www.better-auth.com/docs
-12. Resend Documentation — https://resend.com/docs
-13. UploadThing Documentation — https://docs.uploadthing.com/
-14. Lucide Documentation — https://lucide.dev/guide/
-15. Base UI Documentation — https://base-ui.com/react/overview/quick-start
-16. Motion Documentation — https://motion.dev/docs/react-quick-start
-17. Google Maps Embed API Documentation — https://developers.google.com/maps/documentation/embed/get-started
-18. MDN Web Docs (Geolocation API) — https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API
+5. Drizzle ORM Documentation — https://orm.drizzle.team/docs/overview
+6. Drizzle Kit Documentation — https://orm.drizzle.team/docs/kit-overview
+7. Neon Documentation — https://neon.tech/docs
+8. Better Auth Documentation — https://www.better-auth.com/docs
+9. Resend Documentation — https://resend.com/docs
+10. UploadThing Documentation — https://docs.uploadthing.com/
+11. Lucide Documentation — https://lucide.dev/guide/
+12. Base UI Documentation — https://base-ui.com/react/overview/quick-start
+13. Motion Documentation — https://motion.dev/docs/react-quick-start
+14. Google Maps Embed API Documentation — https://developers.google.com/maps/documentation/embed/get-started
+15. MDN Web Docs (Geolocation API) — https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API

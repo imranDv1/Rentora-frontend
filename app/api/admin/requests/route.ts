@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
       propertyId: property.id,
       propertyTitle: property.title,
       propertyStatus: property.status,
+      images: property.images,
       total: sql<number>`count(${rentalRequest.id})`,
       pending: sql<number>`count(${rentalRequest.id}) filter (where ${rentalRequest.status} = 'pending')`,
       contacted: sql<number>`count(${rentalRequest.id}) filter (where ${rentalRequest.status} = 'contacted')`,
@@ -26,18 +27,22 @@ export async function GET(request: NextRequest) {
     })
     .from(property)
     .leftJoin(rentalRequest, eq(rentalRequest.propertyId, property.id))
-    .groupBy(property.id, property.title, property.status)
+    .groupBy(property.id, property.title, property.status, property.images)
     .orderBy(desc(sql`count(${rentalRequest.id})`), desc(property.createdAt));
 
   const res = NextResponse.json(
-    rows.map((row) => ({
-      ...row,
-      total: Number(row.total),
-      pending: Number(row.pending),
-      contacted: Number(row.contacted),
-      approved: Number(row.approved),
-      closed: Number(row.closed),
-    })),
+    rows.map((row) => {
+      const { images, ...rest } = row;
+      return {
+        ...rest,
+        coverImage: images?.[0] ?? null,
+        total: Number(row.total),
+        pending: Number(row.pending),
+        contacted: Number(row.contacted),
+        approved: Number(row.approved),
+        closed: Number(row.closed),
+      };
+    }),
   );
   res.headers.set("Cache-Control", "no-store");
   return res;
